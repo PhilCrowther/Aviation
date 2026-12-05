@@ -4,7 +4,7 @@
 <!--
 Copyright 2017-26, Phil Crowther <phil@philcrowther.com>
 Licensed under a Creative Commons Attribution-NonCommercial-ShareAlike 3.0 Unported License.
-Version dated 3 Dec 2026
+Version dated 4 Dec 2026
 This program demonstrates:
 * The basics of astronomy - the motion of the earth and moon in relation to the sun and the stars
 * Shows how to arrange create and arrange orbits
@@ -42,8 +42,10 @@ This program demonstrates:
 <script type="importmap">
 	{
 		"imports": {
-			"three": "https://unpkg.com/three@0.157/build/three.module.js", 
-			"three/addons/": "https://unpkg.com/three@0.157/examples/jsm/"
+			"three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
+			"three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
+			"three/tsl": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js",
+			"three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
 		}
 	}
 </script>
@@ -53,9 +55,9 @@ This program demonstrates:
 import * as THREE from "three";
 import {GUI} from 'three/addons/libs/lil-gui.module.min.js';
 import {OBJLoader} from "three/addons/loaders/OBJLoader.js";
-import {Lensflare,LensflareElement} from "three/addons/objects/Lensflare.js";
+import {LensflareMesh,LensflareElement} from "three/addons/objects/LensflareMesh.js";
 
-/* = Discussion =============================================================*/
+// = Discussion ================================================================
 
 // Skybox texture courtesy of NASA/Goddard Space Flight Center Scientific Visualization Studio.
 // Converted to Cube using Blender
@@ -67,7 +69,7 @@ import {Lensflare,LensflareElement} from "three/addons/objects/Lensflare.js";
 // * Earth direction from sun = 180 degrees
 // * Use 0 degrees from sun on this day as first day for other planets;
 
-/* = Tables =================================================================*/
+// = Tables ====================================================================
 
 let	monDAT = ["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
 let	gmtDAT = ["12 noon", "1 PM", "2 PM", "3 PM", "4 PM", "5 PM", "6 PM", "7 PM", "8 PM", "9 PM", "10 PM", "11 PM",
@@ -75,14 +77,14 @@ let	gmtDAT = ["12 noon", "1 PM", "2 PM", "3 PM", "4 PM", "5 PM", "6 PM", "7 PM",
 let	dtaDAT = [10,41,69,100,130,161,191,222,253,283,314,344];
 let	dtbDAT = [10,41,70,101,131,162,192,223,254,284,315,345];
 
-/* = Inputs =================================================================*/
+// = Inputs ====================================================================
 
 let	annbeg = 2020;								// Starting year
 let	axmday = 5303.5;							// At winter solstice, days since last maximum lunar standstill
 let	munday = 7;									// At winter solstice, days since last new moon (Dec 14)
 let	venday = 189;								// At winter solstice, days since orbit at zero longitude
 
-/* = Constants ==============================================================*/
+// = Constants =================================================================
 // Math Predefined
 let	PieVal = Math.PI;							// PI
 let	DegRad = PieVal/180;						// Convert Degrees to Radians
@@ -122,7 +124,7 @@ let	orbitS = 29920;								// Earth Distance from Sun
 let	orbitV = 21640;								// Venus Distance from Sun
 let	orbitB = 5000;								// Sky shell (blocks out closest planet)
 
-/* = Variables (with initial values) ========================================*/
+// = Variables (with initial values) ===========================================
 // Rotations
 let	axerot = 0;									// Earth Axis
 let	earrot = 0;									// Earth
@@ -163,15 +165,17 @@ let	sunoff = 0;									// Sunrise/Sunset Degrees
 // Flags
 let	PawsOn = 0;
 
-/* = Basic Values ===========================================================*/
+// = Basic Values ==============================================================
 
 //- Display
 let scene = new THREE.Scene();
 	scene.background = new THREE.Color(0x000000);
-let renderer = new THREE.WebGLRenderer({antialias: true});
+let renderer = new THREE.WebGPURenderer({antialias:true});
 	renderer.setPixelRatio(window.devicePixelRatio);
 	renderer.setSize(window.innerWidth,window.innerHeight);
+	renderer.setAnimationLoop(rendAll);
 	document.body.appendChild(renderer.domElement);
+	await renderer.init();		// Allows time for backend to initialize
 //- Lights
 let	light = new THREE.DirectionalLight(0xffffff);
 //- Camera
@@ -200,6 +204,7 @@ let	RESOURCES_LOADED = false;
 	loadingManager.onLoad = function(){
 	console.log("loaded all resources");
 	RESOURCES_LOADED = true;
+	initAll();
 };
 let	loader = new THREE.TextureLoader(loadingManager);
 //- Wait Screen
@@ -210,7 +215,7 @@ let	loadingScreen = {
 };
 let	boxrot = 0;
 
-/* 3D Objects and Links  --------------------------------------------------- */
+// 3D Objects and Links  -----------------------------------------------------
 //- Sun
 let	sunobj = new THREE.Object3D();
 	sunobj.position.z = -orbitS;
@@ -278,7 +283,7 @@ let	hznobj = new THREE.Object3D();				// Attach to camera
 	vewobj.add(hznobj);							// Connect to Hinge
 	hznobj.position.z = 0.5*radisE+1;
 	
-/* Labels ------------------------------------------------------------------ */
+// Labels --------------------------------------------------------------------
 
 //- Zodiac
 let	zodNAM = ["ari","tau","gem","can","leo","vir","lib","sco","sag","cap","aqu","pis"];
@@ -286,7 +291,7 @@ let	zodLAT = [22,10,25,20,18,3,-20,-35,-30,-20,-10,15];
 let	zodLON = [350,15,60,84,114,152,182,206,233,268,290,325];
 let	zodiac = 0;
 
-/* HTML Overlay Text ------------------------------------------------------- */
+// HTML Overlay Text ---------------------------------------------------------
 let	DAT_DayElement = document.getElementById("DAT_Day");
 let	DAT_DayNode = document.createTextNode("");
 DAT_DayElement.appendChild(DAT_DayNode);
@@ -300,7 +305,7 @@ let	GMT_HrsElement = document.getElementById("GMT_Hrs");
 let	GMT_HrsNode = document.createTextNode("");
 GMT_HrsElement.appendChild(GMT_HrsNode);
 
-/* GUI --------------------------------------------------------------------- */
+// GUI -----------------------------------------------------------------------
 
 let	gcontrols = {
         Timezone: "CST",
@@ -317,7 +322,7 @@ let	customContainer = document.getElementById('gui_container');
 	
 let	CamVOn = 0;
 
-/* Slider ------------------------------------------------------------------ */
+// Slider --------------------------------------------------------------------
 
 let	slider = document.getElementById("slider");
 slider.addEventListener("input", moveTrgDay);
@@ -327,15 +332,16 @@ function moveTrgDay(e){
 	trgday = 365-target.value;
 }
 
-/* = Main Program ===========================================================*/
+// = Main Program ==============================================================
 
-	initAll();
+	loadAll();
 	rendAll();
 
-/* 1 Initialize =============================================================*/
 
-function initAll() {
+// 1 Load All ==================================================================
+function loadAll() {
 	WaitScreen();								// load loading screen
+	loadSkyObj();
 	// Create the Heavens and the Earth
 	initObject();
 	moveCamera();
@@ -362,24 +368,7 @@ function WaitScreen() {
 	loadingScreen.scene.add(loadingScreen.box);
 }
 
-/* Initialize Rotation ======================================================*/
-
-function initObject() {
-// Need GUI TMZ input before can compute tmzrot
-// for starting day = 0;
-	// Rotate Earth
-	if (gcontrols.Timezone == "EST") trghrs = -5.5;
-	else if (gcontrols.Timezone == "CST") trghrs = -6.5;
-	else if (gcontrols.Timezone == "MST") trghrs = -7.5;
-	else if (gcontrols.Timezone == "PST") trghrs = -8.5;
-	tmzrot = Mod360(360*trghrs/earmax);
-	earobj.rotation.y = Mod360(-tmzrot)*DegRad;
-	// Viewing Platform (uses tmzrot)
-	vewobj.rotation.y = Mod360(180+tmzrot)*DegRad;
-	vewobj.rotation.x = Mod360(-vewlat)*DegRad;
-}
-
-/* Load Skybox ==============================================================*/
+// Load Skybox =================================================================
 
 function loadSkyObj() {
 	// SkySphere	
@@ -404,7 +393,24 @@ function loadSkyObj() {
 	bluobj.add(mesh);
 }
 
-/* Make Earth and Moon ======================================================*/
+// Initialize Rotation =========================================================
+
+function initObject() {
+// Need GUI TMZ input before can compute tmzrot
+// for starting day = 0;
+	// Rotate Earth
+	if (gcontrols.Timezone == "EST") trghrs = -5.5;
+	else if (gcontrols.Timezone == "CST") trghrs = -6.5;
+	else if (gcontrols.Timezone == "MST") trghrs = -7.5;
+	else if (gcontrols.Timezone == "PST") trghrs = -8.5;
+	tmzrot = Mod360(360*trghrs/earmax);
+	earobj.rotation.y = Mod360(-tmzrot)*DegRad;
+	// Viewing Platform (uses tmzrot)
+	vewobj.rotation.y = Mod360(180+tmzrot)*DegRad;
+	vewobj.rotation.x = Mod360(-vewlat)*DegRad;
+}
+
+// Make Earth and Moon =========================================================
 
 // Make Earth
 function makeEarObj() {
@@ -470,7 +476,7 @@ function makeEarObj() {
 	earobj.add(mesh);							// Link to Earth
 }
 
-/* Make Moon ================================================================*/
+// Make Moon ===================================================================
 
 function makeMunObj() {
 	// Moon Object
@@ -504,7 +510,7 @@ function makeMunObj() {
 	axmobj.add(molobj);							// Link to Moon Axis
 }
 
-/* Make Venus ================================================================*/
+// Make Venus ==================================================================
 
 function makeVenObj() {
 	// Venus Object - sprite with label	
@@ -544,18 +550,18 @@ function makeVenObj() {
 	axvobj.add(volobj);							// Link to Venus Axis
 }
 
-/* Make Sun ================================================================*/
+// Make Sun ====================================================================
 
 function makeSunObj() {
 	// Lens Flare - Load Textures
-	textureFlare0 = loader.load("https://PhilCrowther.github.io/Aviation/textures/fx/lensflare1.png");
+	textureFlare0 = loader.load("https://PhilCrowther.github.io/Aviation/textures/fx/lensflare0.png");
 	textureFlare1 = loader.load("https://PhilCrowther.github.io/Aviation/textures/fx/hexangle.png");
 	// Lens Flare - Activate
-	lensFlare = new Lensflare();
-	lensFlare.addElement(new LensflareElement(textureFlare0, 512, 0));
-	lensFlare.addElement(new LensflareElement(textureFlare1, 32, 0.2));
-	lensFlare.addElement(new LensflareElement(textureFlare1, 64, 0.5));
-	lensFlare.addElement(new LensflareElement(textureFlare1, 256, 0.9));
+	lensFlare = new LensflareMesh();
+		lensFlare.addElement(new LensflareElement(textureFlare0, 512, 0));
+		lensFlare.addElement(new LensflareElement(textureFlare1, 32, 0.2));
+		lensFlare.addElement(new LensflareElement(textureFlare1, 64, 0.5));
+		lensFlare.addElement(new LensflareElement(textureFlare1, 256, 0.9));
 	light.add(lensFlare);
 	// Sun Orbit Line
 	positions = [];
@@ -596,7 +602,7 @@ function makeSunObj() {
 	splobj.visible = false;
 }
 
-/* Make Viewing Platform and Compass Strip ==================================*/
+// Make Viewing Platform and Compass Strip =====================================
 
 function makeVewPfm() {
 	// Viewing Platform
@@ -622,7 +628,7 @@ function makeVewPfm() {
 	strobj.add(mesh);
 }
 
-/* Make Labels ==============================================================*/
+// Make Labels =================================================================
 
 function makeLabels() {
 	// Zodiac
@@ -652,7 +658,12 @@ function makeLabels() {
 	axeobj.add(zodiac);
 }
 
-/* 3 Render ==================================================================*/
+// 2 Init All ==================================================================
+
+function initAll() {
+}
+
+// 3 Rend All ==================================================================
 
 function rendAll() {
 	// This block runs while resources are loading.
@@ -663,8 +674,7 @@ function rendAll() {
 		loadingScreen.box.rotation.set(Math.PI,0,boxrot * DegRad);
 		renderer.render(loadingScreen.scene, loadingScreen.camera);
 		return; // Stop the function here.
-	}
-	requestAnimationFrame(rendAll);
+	};
 	if (PawsOn == 0) {
 		// Timezone - in case it was changed
 		if (gcontrols.Timezone == "EST") trghrs = -5.5;
@@ -681,7 +691,7 @@ function rendAll() {
 	renderer.render(scene, camera);
 }
 
-/* Rotate Objects ===========================================================*/
+// Rotate Objects ==============================================================
 
 function roteObjs() {
 	if (CamVOn != 3) {
@@ -800,7 +810,7 @@ function compDate() {
 	hrsnow = Math.floor(24*(daynow-Math.floor(daynow)));
 }
 
-/* Move Camera ==============================================================*/
+// Move Camera =================================================================
 
 function moveCamera() {
 	// Variable View
@@ -824,7 +834,7 @@ function moveCamera() {
 	}
 }
 
-/* 4 Subroutines ============================================================*/
+// 4 Subroutines ===============================================================
 
 // Converts degrees to 360
 function Mod360(x) {
@@ -832,7 +842,7 @@ function Mod360(x) {
 	else if (x >= 360) {x = x - 360;}
 return x;}
 
-/* 5 Output ==================================================================*/
+// 5 Output ====================================================================
 
 // Change HUD Values
 function chngHUDV() {
@@ -1007,7 +1017,7 @@ function compLight() {
 	}
 }
 
-/* 6 Inputs ================================================================ */
+// 6 Inputs ====================================================================
 
 function onMouseDown(event) {
 	event.preventDefault();
