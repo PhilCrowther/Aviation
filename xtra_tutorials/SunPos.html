@@ -36,7 +36,7 @@ Special thanks to Christoph Koulen for explaining the mechanics required to comp
 	</div>
 	<div class="overlay3">
 		<div>Press Right/Left Arrow Keys to Change Hour</div>
-		<div>Press Forward/Back Arrow Keys to Change Months</div>
+		<div>Press Up/Down Arrow Keys to Change Months</div>
 		<div>Press S to Toggle Sphere</div>		
 	</div>
 </div>
@@ -91,7 +91,7 @@ let	renderer = new THREE.WebGPURenderer({antialias: true});
 	window.addEventListener("resize", onWindowResize, false);
 //= VARIABLES ==================//==============================================
 //-	General --------------------------------------------------------------------
-let ground,compass,sun,orbit,center,line;
+let ground,compass,earth,sun,orbit,center,line;
 //-	Sun Comps ------------------------------------------------------------------
 	eardec = eardec * Math.cos(eardeg*DegRad);
 let sundst = Math.cos(eardec*DegRad);	// radius of sun orbit
@@ -130,6 +130,7 @@ let dsp_Dec,dsp_Lat,dsp_Hrs,dsp_Ele, dsp_Azi;
 let key_ = {
 		NextHour: 39,			// Arrow Right
 		PrevHour: 37,			// Arrow Left
+		ToglSphr: 83,			// Toggle Sphere On/Off
 	}
 
 /*******************************************************************************
@@ -162,8 +163,9 @@ function initAll() {
 	let eargeo = new THREE.SphereGeometry(sunsiz,24,12);
 	let earmat = new THREE.MeshBasicMaterial({color: 0x000000});
 		earmat.wireframe = true;
-	let earth = new THREE.Mesh(eargeo,earmat);
-//	scene.add(earth);
+	earth = new THREE.Mesh(eargeo,earmat);
+	scene.add(earth);
+	earth.visible = false;
 	//- Sun -----------------------------------------------------------------------
 	let sungeo = new THREE.SphereGeometry(sunrad,32,16);
 	let sunmat = new THREE.MeshBasicMaterial({color: 0xff0000});
@@ -252,6 +254,7 @@ function onDocumentKeyDown(event) {
 	// Basic
 	if (event.keyCode == key_.NextHour) NextHour();	// Next Hour
 	if (event.keyCode == key_.PrevHour) PrevHour();	// Last Hour
+	if (event.keyCode == key_.ToglSphr) ToglSphr();	// Togle Sphere On/Off
 }
 
 //- Next Hour
@@ -264,6 +267,12 @@ function NextHour() {
 function PrevHour() {
 	earhrs--;
 	if (earhrs < 0) earhrs = 24;
+}
+
+//- Toggle Sphere
+function ToglSphr() {
+	if (earth.visible == false) earth.visible = true;
+	else if (earth.visible == true) earth.visible = false;
 }
 
 //= RESIZE =====================================================================
