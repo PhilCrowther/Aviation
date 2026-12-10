@@ -214,6 +214,8 @@ function rendAll() {
 	elevation = Math.asin(worldPosition.y/sunsiz)*RadDeg;
 	azimuth = Mod360(180+Math.atan2(worldPosition.x,-worldPosition.z)*RadDeg);
 	line.rotation.set(elevation*DegRad,-Mod360(180+azimuth)*DegRad,0);
+	if (elevation >= 0) scene.background = new THREE.Color("white");
+	if (elevation < 0) scene.background = new THREE.Color("lightgray");
 	//- Print
 	dsp_Dec = eardec;
 	dsp_DecNode.nodeValue = dsp_Dec.toFixed(2);
