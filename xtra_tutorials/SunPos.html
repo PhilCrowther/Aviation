@@ -15,7 +15,7 @@ Special thanks to Christoph Koulen for explaining the mechanics required to comp
 	<title>SunPos</title>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
-	<link rel="stylesheet" href="https://PhilCrowther.github.io/Aviation/styles/rote_fgB.css">
+	<link rel="stylesheet" href="https://PhilCrowther.github.io/Aviation/styles/sunpos.css">
 </head>
 
 <body oncontextmenu="return false;">
@@ -35,9 +35,10 @@ Special thanks to Christoph Koulen for explaining the mechanics required to comp
 		<div>Azimuth.....: <span id="dsp_Azi"></span> deg</div>
 	</div>
 	<div class="overlay3">
-		<div>Press Right/Left Arrow Keys to Change Hour</div>
-		<div>Press Up/Down Arrow Keys to Change Months</div>
-		<div>Press S to Toggle Sphere</div>		
+		<div>Press Z/X Keys to Change Hour</div>
+		<div>Press A/S Keys to Change Months</div>
+		<div>Press Q/W Keys to Change Latitude</div>	
+		<div>Press C to Toggle Sphere</div>		
 	</div>
 </div>
 
@@ -125,11 +126,13 @@ let dsp_AziNode = document.createTextNode("");
 let dsp_Dec,dsp_Lat,dsp_Mos,dsp_Hrs,dsp_Ele, dsp_Azi;
 //= KEYS =======================//==============================================
 let key_ = {
-		NextHour: 39,			// Arrow Right
-		PrevHour: 37,			// Arrow Left
-		NxtMonth: 38,			// Arrow Up
-		PrvMonth: 40,			// Arrow Down
-		ToglSphr: 83,			// Toggle Sphere On/Off
+		NextHour: 90,			// Z
+		PrevHour: 88,			// X
+		NextMnth: 65,			// A
+		PrevMnth: 83,			// S
+		NextLati: 81,			// Q
+		PrevLati: 87,			// W
+		ToglSphr: 67,			// C
 	}
 
 /*******************************************************************************
@@ -244,8 +247,8 @@ function onDocumentKeyDown(event) {
 	// Basic
 	if (event.keyCode == key_.NextHour) NextHour();	// Next Hour
 	if (event.keyCode == key_.PrevHour) PrevHour();	// Last Hour
-	if (event.keyCode == key_.NxtMonth) NextMnth();	// Next Month
-	if (event.keyCode == key_.PrvMonth) PrevMnth();	// Last Month
+	if (event.keyCode == key_.NextMnth) NextMnth();	// Next Month
+	if (event.keyCode == key_.PrevMnth) PrevMnth();	// Last Month
 	if (event.keyCode == key_.ToglSphr) ToglSphr();	// Togle Sphere On/Off
 }
 
