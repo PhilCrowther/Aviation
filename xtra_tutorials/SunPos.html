@@ -61,7 +61,7 @@ import WebGPU from 'three/addons/capabilities/WebGPU.js';
 
 //= VARIABLES -=================//==============================================
 //- Inputs ---------------------------------------------------------------------			
-let earlat = 37.69;				// Latitude
+let earlat = 35;				// Latitude
 let earhrs = 12;				// Noon
 let earmos = 12;				// Winter Solstice (0 mos), Equinox (3 and 9 mos), Summer Solstice (6 mos);
 //- Results --------------------------------------------------------------------
@@ -249,6 +249,8 @@ function onDocumentKeyDown(event) {
 	if (event.keyCode == key_.PrevHour) PrevHour();	// Last Hour
 	if (event.keyCode == key_.NextMnth) NextMnth();	// Next Month
 	if (event.keyCode == key_.PrevMnth) PrevMnth();	// Last Month
+	if (event.keyCode == key_.NextLati) NextLati();	// Next Latitude
+	if (event.keyCode == key_.PrevLati) PrevLati();	// Last Latitude
 	if (event.keyCode == key_.ToglSphr) ToglSphr();	// Togle Sphere On/Off
 }
 
@@ -301,6 +303,24 @@ function MoreMnth() {
 	sundst = Math.cos(eardec*DegRad);	// radius of sun orbit
 	sunalt = -Math.sin(eardec*DegRad);	// altitude of sun orbit center
 	orbrad = sunsiz*sundst;		// Radius of Orbit
+}
+
+//- Next Latitude
+function NextLati() {
+	earlat = earlat+5;
+	if (earlat > 85) earlat = 85;
+	MoreLati();
+	center.position.set(0,-sunsiz*sunalt*Math.cos(sunang*DegRad),-sunsiz*sunalt*Math.sin(sunang*DegRad));
+	center.rotation.x = sunang*DegRad;
+}
+
+//- Prev Hour
+function PrevLati() {
+	earlat = earlat-5;
+	if (earlat < 0) earlat = 0;
+	MoreLati();
+	center.position.set(0,-sunsiz*sunalt*Math.cos(sunang*DegRad),-sunsiz*sunalt*Math.sin(sunang*DegRad));
+	center.rotation.x = sunang*DegRad;
 }
 
 //- More Latitude
