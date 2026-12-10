@@ -29,7 +29,7 @@ Special thanks to Christoph Koulen for explaining the mechanics required to comp
 		<div>Declination.: <span id="dsp_Dec"></span> deg</div>
 		<div>Latitude....: <span id="dsp_Lat"></span> deg</div>
 		<div>&nbsp</div>
-		<div>Month.......: <span id="dsp_Mon"></span> ≈ 21st Day</div>
+		<div>Month.......: <span id="dsp_Mos"></span> ≈ 21st Day</div>
 		<div>Hour........: <span id="dsp_Hrs"></span> hour</div>
 		<div>Elevation...: <span id="dsp_Ele"></span> deg</div>
 		<div>Azimuth.....: <span id="dsp_Azi"></span> deg</div>
@@ -58,11 +58,11 @@ import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import WebGPU from 'three/addons/capabilities/WebGPU.js';
 
-//= VARIABLES -=================================================================
-//- Inputs ---------------------------------------------------------------------
-let eardec = -23.44;	// Declination Angle (-23.44 to 23.44)
-let earlat = 37.69;		// Latitude
-let eardeg = 0;			//Winter Solstice (0 deg), Equinox (90 and 270 deg), Summer Solstice (180 deg);
+//= VARIABLES -=================//==============================================
+//- Inputs ---------------------------------------------------------------------			
+let earlat = 37.69;				// Latitude
+let earhrs = 12;				// Noon
+let earmos = 12;				// Winter Solstice (0 mos), Equinox (3 and 9 mos), Summer Solstice (6 mos);
 //- Results --------------------------------------------------------------------
 let elevation, azimuth;
 //-	Constants ------------------------------------------------------------------
@@ -92,21 +92,15 @@ let	renderer = new THREE.WebGPURenderer({antialias: true});
 //= VARIABLES ==================//==============================================
 //-	General --------------------------------------------------------------------
 let ground,compass,earth,sun,orbit,center,line;
-//-	Sun Comps ------------------------------------------------------------------
-	eardec = eardec * Math.cos(eardeg*DegRad);
-let sundst = Math.cos(eardec*DegRad);	// radius of sun orbit
-let sunalt = -Math.sin(eardec*DegRad);	// altitude of sun orbit center
-let earhrs = 12;
-let earang = earhrs*15;
+let earang,eardeg,eardec,sundst,sunalt,sunang,orbrad;
 //-	Display Variables ----------------------------------------------------------
-//-	Ground
 let	grdsiz = 10;				// Basic Size of Ground Circle
-//	Sun
 let sunsiz = 15;				// Basic Size of Sun Circle
-let sunang = 90-earlat;
 let sunrad = 0.5;				// Radius of the Sun
-//	Orbit
-let orbrad = sunsiz*sundst;		// Radius of Orbit 
+//- Comps ----------------------------------------------------------------------
+	MoreHour();
+	MoreMnth();
+	MoreLati();
 //-	Test -----------------------------------------------------------------------
 let worldPosition = new THREE.Vector3();
 //= HTML OVERLAY TEXT ==========//===============================================
@@ -116,6 +110,9 @@ let dsp_DecNode = document.createTextNode("");
 let dsp_LatElement = document.getElementById("dsp_Lat"); // Latitude
 let dsp_LatNode = document.createTextNode("");
 	dsp_LatElement.appendChild(dsp_LatNode);
+let dsp_MosElement = document.getElementById("dsp_Mos"); // Months (1 to 12)
+let dsp_MosNode = document.createTextNode("");
+	dsp_MosElement.appendChild(dsp_MosNode);
 let dsp_HrsElement = document.getElementById("dsp_Hrs"); // Hour (0 to 24)
 let dsp_HrsNode = document.createTextNode("");
 	dsp_HrsElement.appendChild(dsp_HrsNode);
@@ -125,11 +122,13 @@ let dsp_EleNode = document.createTextNode("");
 let dsp_AziElement = document.getElementById("dsp_Azi"); // Azimuth
 let dsp_AziNode = document.createTextNode("");
 	dsp_AziElement.appendChild(dsp_AziNode);
-let dsp_Dec,dsp_Lat,dsp_Hrs,dsp_Ele, dsp_Azi;
+let dsp_Dec,dsp_Lat,dsp_Mos,dsp_Hrs,dsp_Ele, dsp_Azi;
 //= KEYS =======================//==============================================
 let key_ = {
 		NextHour: 39,			// Arrow Right
 		PrevHour: 37,			// Arrow Left
+		NxtMonth: 38,			// Arrow Up
+		PrvMonth: 40,			// Arrow Down
 		ToglSphr: 83,			// Toggle Sphere On/Off
 	}
 
@@ -172,11 +171,6 @@ function initAll() {
 	sun = new THREE.Mesh(sungeo,sunmat);
 	sun.position.set(0,0,-orbrad);
 	scene.add(sun);
-	//- Sun Center
-	center = new THREE.Object3D();
-	center.rotation.order = "YXZ";
-	scene.add(center)
-	center.add(sun);
 	//- Line
 	let linmat = new THREE.LineBasicMaterial({color: 0x0000ff});
 	let points = [];
@@ -189,45 +183,41 @@ function initAll() {
 	// Orbit
 	let positions = [];
 	positions.push(0,0,0);
-	for (let i = 0; i < 361; i++) {positions.push(orbrad*Math.cos((i+90)*DegRad),orbrad*Math.sin((i+90)*DegRad),0);}
+	for (let i = 0; i < 361; i++) {positions.push(sunsiz*Math.cos((i+90)*DegRad),sunsiz*Math.sin((i+90)*DegRad),0);}
 	positions.push(0,0,0);
 	let orbgeo = new THREE.BufferGeometry();
 		orbgeo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(positions),3));
 		orbgeo.rotateX(-Math.PI*0.5);
 	let orbmat = new THREE.LineBasicMaterial({color: 0xff0000});
-	let orbit = new THREE.Line(orbgeo,orbmat);	
+	orbit = new THREE.Line(orbgeo,orbmat);
 	orbit.rotation.order = "YXZ";
-	orbit.position.set(0,-sunsiz*sunalt*Math.cos(sunang*DegRad),-sunsiz*sunalt*Math.sin(sunang*DegRad));
-	orbit.rotateX(sunang*DegRad);
+	orbit.scale.setScalar(sundst);
 	scene.add(orbit);
-	orbit.add(center);	
+	//- Sun Center
+	center = new THREE.Object3D();
+	center.rotation.order = "XYZ";
+	scene.add(center)
+	center.add(sun);
+	center.add(orbit);
+	center.position.set(0,-sunsiz*sunalt*Math.cos(sunang*DegRad),-sunsiz*sunalt*Math.sin(sunang*DegRad));
+	center.rotation.x = sunang*DegRad;
 }
 
 //=	RENDALL ====================//==============================================
 function rendAll() {
-	eardec = eardec * Math.cos(eardeg*DegRad);
-	sundst = Math.cos(eardec*DegRad);	// radius of sun orbit
-	sunalt = Math.sin(eardec*DegRad);	// altitude of sun orbit center
-	earang = Mod360(earhrs*15+180);	// Degrees
-	center.rotation.y = -earang*DegRad;
-	//- Results Derived from Sun Position
+	//- Sun Position
 	scene.updateMatrixWorld()
 	sun.getWorldPosition(worldPosition);
 	elevation = Math.asin(worldPosition.y/sunsiz)*RadDeg;
 	azimuth = Mod360(180+Math.atan2(worldPosition.x,-worldPosition.z)*RadDeg);
-	//-	Results Computed
-	//elevation=DEGREES(ASIN(COS(RADIANS(15*B23-180))*(SIN(RADIANS($C$4))*SIN(RADIANS($C$5)))+(COS(RADIANS($C$4))*COS(RADIANS($C$5)))))
-//	elevation = Math.asin(Math.cos(Mod360((earang)*DegRad))*Math.cos(earlat*DegRad)*Math.cos(eardec*DegRad)+Math.sin(earlat*DegRad)*Math.sin(eardec*DegRad))*RadDeg;
-	//azimuth=MOD(270-DEGREES(ATAN2(SIN(RADIANS(C23)),COS(RADIANS(C23))*SIN(RADIANS($B$4))-COS(RADIANS($B$4)*TAN(RADIANS($B$5))))),360)
-	//azimuth=DEGREES(ATAN2(SIN(RADIANS(C23)),COS(RADIANS(C23))*SIN(RADIANS($B$4))-COS(RADIANS($B$4)*TAN(RADIANS($B$5)))))
-//	azimuth = Mod360(180+Math.atan2(Math.sin(earang*DegRad),Math.cos(earang*DegRad)*Math.sin(earlat*DegRad)-Math.cos(earlat*DegRad)*Math.tan(eardec*DegRad))*RadDeg);
-	//- Update
 	line.rotation.set(elevation*DegRad,-Mod360(180+azimuth)*DegRad,0);
 	//- Print
 	dsp_Dec = eardec;
 	dsp_DecNode.nodeValue = dsp_Dec.toFixed(2);
 	dsp_Lat = earlat;
 	dsp_LatNode.nodeValue = dsp_Lat.toFixed(2);
+	dsp_Mos = earmos;
+	dsp_MosNode.nodeValue = dsp_Mos.toFixed(0);	
 	dsp_Hrs = earhrs;
 	dsp_HrsNode.nodeValue = dsp_Hrs.toFixed(0);
 	dsp_Ele = elevation;
@@ -238,7 +228,7 @@ function rendAll() {
 	renderer.render(scene, camera);
 }
 
-//= GEOMEETRIC CONVERSIONS =====//==============================================
+//= GEOMETRIC CONVERSIONS ======//==============================================
 
 //  Converts degrees to 360
 function Mod360(deg) {
@@ -254,6 +244,8 @@ function onDocumentKeyDown(event) {
 	// Basic
 	if (event.keyCode == key_.NextHour) NextHour();	// Next Hour
 	if (event.keyCode == key_.PrevHour) PrevHour();	// Last Hour
+	if (event.keyCode == key_.NxtMonth) NextMnth();	// Next Month
+	if (event.keyCode == key_.PrvMonth) PrevMnth();	// Last Month
 	if (event.keyCode == key_.ToglSphr) ToglSphr();	// Togle Sphere On/Off
 }
 
@@ -261,12 +253,56 @@ function onDocumentKeyDown(event) {
 function NextHour() {
 	earhrs++;
 	if (earhrs > 24) earhrs = 0;
+	MoreHour();
+	center.rotation.y = -earang*DegRad;
 }
 
 //- Prev Hour
 function PrevHour() {
 	earhrs--;
 	if (earhrs < 0) earhrs = 24;
+	MoreHour();
+	center.rotation.y = -earang*DegRad;
+}
+
+//- More Hours
+function MoreHour() {
+	earang = Mod360(earhrs*15+180);	// Degrees
+}
+
+//- Next Month
+function NextMnth() {
+	earmos++;
+	if (earmos > 12) earmos = 1;
+	MoreMnth();
+	sun.position.set(0,0,-orbrad);	
+	orbit.scale.setScalar(sundst);
+	center.position.set(0,-sunsiz*sunalt*Math.cos(sunang*DegRad),-sunsiz*sunalt*Math.sin(sunang*DegRad));
+}
+
+//- Prev Month
+function PrevMnth() {
+	earmos--;
+	if (earmos < 1) earmos = 12;
+	MoreMnth();
+	sun.position.set(0,0,-orbrad);
+	orbit.scale.setScalar(sundst);
+	center.position.set(0,-sunsiz*sunalt*Math.cos(sunang*DegRad),-sunsiz*sunalt*Math.sin(sunang*DegRad));
+}
+
+//- More Month
+function MoreMnth() {
+	eardeg = 360*earmos/12;
+	if (earmos == 12) eardeg = 0;
+	eardec = -23.44 * Math.cos(eardeg*DegRad); // Declination Angle (-23.44 to 23.44)
+	sundst = Math.cos(eardec*DegRad);	// radius of sun orbit
+	sunalt = -Math.sin(eardec*DegRad);	// altitude of sun orbit center
+	orbrad = sunsiz*sundst;		// Radius of Orbit
+}
+
+//- More Latitude
+function MoreLati() {
+	sunang = 90-earlat;
 }
 
 //- Toggle Sphere
