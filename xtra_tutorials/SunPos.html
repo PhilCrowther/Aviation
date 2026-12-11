@@ -4,9 +4,10 @@
 <!--
 Copyright 2017-26, Phil Crowther <phil@philcrowther.com>
 Licensed under a Creative Commons Attribution-NonCommercial-ShareAlike 3.0 Unported License.
-Version dated 9 Dec 2026
+Version dated 11 Dec 2026
 
 This programs shows and computes the position of the sun using three.js object rotations.
+For now, this only shows results for the Northern Hemisphare.
 
 Special thanks to Christoph Koulen for explaining the mechanics required to compute the angle and position of the center of rotation
 -->
@@ -62,10 +63,9 @@ import WebGPU from 'three/addons/capabilities/WebGPU.js';
 //= VARIABLES -=================//==============================================
 //- Inputs ---------------------------------------------------------------------			
 let earlat = 35;				// Latitude
-let earhrs = 12;				// Noon
-let earmos = 12;				// Winter Solstice (0 mos), Equinox (3 and 9 mos), Summer Solstice (6 mos);
-//- Results --------------------------------------------------------------------
-let elevation, azimuth;
+let earmos = 12;				// Winter Solstice (0 mos), Equinox (3 and 9 mos), Summer Solstice (6 mos)
+let daytim = 12;				// Time of day (0 to 24, where Noon = 12)
+let hemadj = 180;				// 180 for Northern Hemisphere; 0 for Southern Hemisphere (not computed)
 //-	Constants ------------------------------------------------------------------
 let DegRad = Math.PI/180;		// Convert Degrees to Radians
 let RadDeg = 180/Math.PI;		// Convert Radians to Degrees
@@ -92,16 +92,18 @@ let	renderer = new THREE.WebGPURenderer({antialias: true});
 	window.addEventListener("resize", onWindowResize, false);
 //= VARIABLES ==================//==============================================
 //-	General --------------------------------------------------------------------
-let ground,compass,earth,sun,orbit,center,line;
-let earang,eardeg,eardec,sundst,sunalt,sunang,orbrad;
+let eardeg,eardec;				// Basic Computations
+let ground,compass,earth,sun,orbit,center,line;	// Shapes
+let sundst,sunalt,orbrad;		// Shape variables
+let elevation, azimuth;			// Results
 //-	Display Variables ----------------------------------------------------------
 let	grdsiz = 10;				// Basic Size of Ground Circle
 let sunsiz = 15;				// Basic Size of Sun Circle
 let sunrad = 0.5;				// Radius of the Sun
-//- Comps ----------------------------------------------------------------------
-	MoreHour();
+//- Basic Computations ---------------------------------------------------------
+let daydeg = Mod360(daytim*15+180);	// Degrees
 	MoreMnth();
-	MoreLati();
+let sunang = 90-earlat;
 //-	Test -----------------------------------------------------------------------
 let worldPosition = new THREE.Vector3();
 //= HTML OVERLAY TEXT ==========//===============================================
@@ -145,45 +147,36 @@ let key_ = {
 
 //=	INIT ALL ===================//==============================================
 function initAll() {
-	//- Ground --------------------------------------------------------------------
+	//- Ground -----------------------------------------------------------------
 	let cirgeo = new THREE.CircleGeometry(sunsiz,32);
 	let cirmat = new THREE.MeshBasicMaterial({color: 0x04ff04, side: THREE.DoubleSide});
 	ground = new THREE.Mesh(cirgeo,cirmat);
 		ground.rotation.order = "YXZ";
-		ground.rotateX(-Math.PI*0.5);
+		ground.rotateX(-Math.PI*0.5); // Tilt Level
 	scene.add(ground);
-	//- Compass -------------------------------------------------------------------
+	//- Compass ----------------------------------------------------------------
 	let cmpgeo = new THREE.CircleGeometry(sunsiz,24);
 	let cmpmat = new THREE.MeshBasicMaterial({color: 0x000000});
 		cmpmat.wireframe = true;
 	compass = new THREE.Mesh(cmpgeo,cmpmat);
 		compass.rotation.order = "YXZ";
-		compass.rotateX(-Math.PI*0.5);
+		compass.rotateX(-Math.PI*0.5); // Tilt Level
 		compass.position.set(0,0.01,0);
 	scene.add(compass);
-	// Sphere
+	//- Sphere -----------------------------------------------------------------
 	let eargeo = new THREE.SphereGeometry(sunsiz,24,12);
 	let earmat = new THREE.MeshBasicMaterial({color: 0x000000});
 		earmat.wireframe = true;
 	earth = new THREE.Mesh(eargeo,earmat);
 	scene.add(earth);
-	earth.visible = false;
-	//- Sun -----------------------------------------------------------------------
+	earth.visible = false;		// Default setting = not visible
+	//- Sun --------------------------------------------------------------------
 	let sungeo = new THREE.SphereGeometry(sunrad,32,16);
 	let sunmat = new THREE.MeshBasicMaterial({color: 0xff0000});
 	sun = new THREE.Mesh(sungeo,sunmat);
 	sun.position.set(0,0,-orbrad);
 	scene.add(sun);
-	//- Line
-	let linmat = new THREE.LineBasicMaterial({color: 0x0000ff});
-	let points = [];
-	points.push( new THREE.Vector3(0,0,0));
-	points.push( new THREE.Vector3(0,0,-orbrad));
-	let lingeo = new THREE.BufferGeometry().setFromPoints(points);
-	line = new THREE.Line(lingeo,linmat);
-	line.rotation.order = "YXZ";
-	scene.add(line);
-	// Orbit
+	// Orbit -------------------------------------------------------------------
 	let positions = [];
 	positions.push(0,0,0);
 	for (let i = 0; i < 361; i++) {positions.push(sunsiz*Math.cos((i+90)*DegRad),sunsiz*Math.sin((i+90)*DegRad),0);}
@@ -196,23 +189,44 @@ function initAll() {
 	orbit.rotation.order = "YXZ";
 	orbit.scale.setScalar(sundst);
 	scene.add(orbit);
-	//- Sun Center
+	//- Sun Center -------------------------------------------------------------
 	center = new THREE.Object3D();
 	center.rotation.order = "XYZ";
 	scene.add(center)
 	center.add(sun);
 	center.add(orbit);
-	center.position.set(0,-sunsiz*sunalt*Math.cos(sunang*DegRad),-sunsiz*sunalt*Math.sin(sunang*DegRad));
-	center.rotation.x = sunang*DegRad;
+	CntrComp();
+	//- Line -------------------------------------------------------------------
+	let linmat = new THREE.LineBasicMaterial({color: 0x0000ff});
+	let points = [];
+	points.push( new THREE.Vector3(0,0,0));
+	points.push( new THREE.Vector3(0,0,-orbrad));
+	let lingeo = new THREE.BufferGeometry().setFromPoints(points);
+	line = new THREE.Line(lingeo,linmat);
+	line.rotation.order = "YXZ";
+	scene.add(line);
 }
 
 //=	RENDALL ====================//==============================================
 function rendAll() {
-	//- Sun Position
+	//- Sun Position - Standard Formulas (displayed in console)
+	// Elevation
+	let a1 = Math.cos(daydeg*DegRad)*Math.cos(earlat*DegRad)*Math.cos(eardec*DegRad);
+	let a2 = Math.sin(earlat*DegRad)*Math.sin(eardec*DegRad);
+	elevation = Math.asin(a1+a2)*RadDeg;
+	// Azimuth
+	let x = Math.sin(daydeg*DegRad);
+	let y = Math.cos(daydeg*DegRad)*Math.sin(earlat*DegRad)-Math.cos(earlat*DegRad)*Math.tan(eardec*DegRad);
+	azimuth = Mod360(Math.atan2(x,y)*RadDeg+hemadj);
+	console.log(
+		Math.round(elevation*100)/100,
+		Math.round(azimuth*100)/100
+	);
+	//- Sun Position - Derived from Graphics
 	scene.updateMatrixWorld()
 	sun.getWorldPosition(worldPosition);
 	elevation = Math.asin(worldPosition.y/sunsiz)*RadDeg;
-	azimuth = Mod360(180+Math.atan2(worldPosition.x,-worldPosition.z)*RadDeg);
+	azimuth = Mod360(Math.atan2(worldPosition.x,-worldPosition.z)*RadDeg+hemadj);
 	line.rotation.set(elevation*DegRad,-Mod360(180+azimuth)*DegRad,0);
 	if (elevation >= 0) scene.background = new THREE.Color("white");
 	if (elevation < 0) scene.background = new THREE.Color("lightgray");
@@ -223,7 +237,7 @@ function rendAll() {
 	dsp_LatNode.nodeValue = dsp_Lat.toFixed(2);
 	dsp_Mos = earmos;
 	dsp_MosNode.nodeValue = dsp_Mos.toFixed(0);	
-	dsp_Hrs = earhrs;
+	dsp_Hrs = daytim;
 	dsp_HrsNode.nodeValue = dsp_Hrs.toFixed(0);
 	dsp_Ele = elevation;
 	dsp_EleNode.nodeValue = dsp_Ele.toFixed(2);
@@ -256,26 +270,25 @@ function onDocumentKeyDown(event) {
 	if (event.keyCode == key_.ToglSphr) ToglSphr();	// Togle Sphere On/Off
 }
 
+//- Hour Computation -----------------------------------------------------------
+
 //- Next Hour
 function NextHour() {
-	earhrs++;
-	if (earhrs > 24) earhrs = 0;
-	MoreHour();
-	center.rotation.y = -earang*DegRad;
+	daytim++;
+	if (daytim > 24) daytim = 0;
+	daydeg = Mod360(daytim*15+180);	// Degrees
+	CntrComp();
 }
 
 //- Prev Hour
 function PrevHour() {
-	earhrs--;
-	if (earhrs < 0) earhrs = 24;
-	MoreHour();
-	center.rotation.y = -earang*DegRad;
+	daytim--;
+	if (daytim < 0) daytim = 24;
+	daydeg = Mod360(daytim*15+180);	// Degrees
+	CntrComp();
 }
 
-//- More Hours
-function MoreHour() {
-	earang = Mod360(earhrs*15+180);	// Degrees
-}
+//- Month Computations ---------------------------------------------------------
 
 //- Next Month
 function NextMnth() {
@@ -284,7 +297,7 @@ function NextMnth() {
 	MoreMnth();
 	sun.position.set(0,0,-orbrad);	
 	orbit.scale.setScalar(sundst);
-	center.position.set(0,-sunsiz*sunalt*Math.cos(sunang*DegRad),-sunsiz*sunalt*Math.sin(sunang*DegRad));
+	CntrComp();
 }
 
 //- Prev Month
@@ -294,7 +307,7 @@ function PrevMnth() {
 	MoreMnth();
 	sun.position.set(0,0,-orbrad);
 	orbit.scale.setScalar(sundst);
-	center.position.set(0,-sunsiz*sunalt*Math.cos(sunang*DegRad),-sunsiz*sunalt*Math.sin(sunang*DegRad));
+	CntrComp();
 }
 
 //- More Month
@@ -307,28 +320,35 @@ function MoreMnth() {
 	orbrad = sunsiz*sundst;		// Radius of Orbit
 }
 
+//- Latitude Computations ------------------------------------------------------
+
 //- Next Latitude
 function NextLati() {
 	earlat = earlat+5;
 	if (earlat > 85) earlat = 85;
-	MoreLati();
-	center.position.set(0,-sunsiz*sunalt*Math.cos(sunang*DegRad),-sunsiz*sunalt*Math.sin(sunang*DegRad));
-	center.rotation.x = sunang*DegRad;
+	CntrComp();
 }
 
-//- Prev Hour
+//- Prev Latitude
 function PrevLati() {
 	earlat = earlat-5;
 	if (earlat < 0) earlat = 0;
-	MoreLati();
-	center.position.set(0,-sunsiz*sunalt*Math.cos(sunang*DegRad),-sunsiz*sunalt*Math.sin(sunang*DegRad));
-	center.rotation.x = sunang*DegRad;
+	CntrComp();
 }
 
-//- More Latitude
-function MoreLati() {
+//- Center Computations --------------------------------------------------------
+function CntrComp() {
 	sunang = 90-earlat;
+	center.position.set(
+		0,
+		-sunsiz*sunalt*Math.cos(sunang*DegRad),
+		-sunsiz*sunalt*Math.sin(sunang*DegRad)
+	);
+	center.rotation.x = sunang*DegRad;
+	center.rotation.y = -daydeg*DegRad;
 }
+
+//- Sphere --------------------------------------------------------------------
 
 //- Toggle Sphere
 function ToglSphr() {
