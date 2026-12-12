@@ -6,7 +6,7 @@
 
 Copyright 2017-26, Phil Crowther <phil@philcrowther.com>
 Licensed under a Creative Commons Attribution-NonCommercial-ShareAlike 3.0 Unported License.
-Version dated 19 Nov 2026
+Version dated 12 Dec 2026
 
 @fileoverview
 Subroutines to create an air combat simulation
@@ -1549,8 +1549,8 @@ function initClouds(cld_,gen_,sky_) {
 			cld_.ShdPtr[n].rotation.y = cld_.ObjRot[n]*DegRad;
 		}
 		//	Horizontal Offset for All Shadows
-		cld_.SunOff.x = cld_.SunOff.y*Math.sin(sky_.SunLat*DegRad)*Math.sin(Mod360(sky_.SunLon+180)*DegRad);	// cos(023)*sin(312) = 0.9205* 0.7431 =  0.6874
-		cld_.SunOff.z = cld_.SunOff.y*Math.sin(sky_.SunLat*DegRad)*Math.cos(Mod360(sky_.SunLon+180)*DegRad);	// cps(023)*cos(312) = 0.9205*-0.6691 = -0.6189
+		cld_.SunOff.x = cld_.SunOff.y/Math.tan(sky_.SunLat*DegRad)*Math.sin(Mod360(sky_.SunLon+180)*DegRad);
+		cld_.SunOff.z = cld_.SunOff.y/Math.tan(sky_.SunLat*DegRad)*Math.cos(Mod360(sky_.SunLon+180)*DegRad);
 	}
 }
 
