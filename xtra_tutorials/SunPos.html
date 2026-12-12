@@ -94,7 +94,7 @@ let	renderer = new THREE.WebGPURenderer({antialias: true});
 //= VARIABLES ==================//==============================================
 //-	General --------------------------------------------------------------------
 let daydeg,eardeg,eardec;		// Basic Computations
-let ground,compass,earth,sun,orbit,center,line;	// Shapes
+let ground,compass,disk,sun,orbit,center,sphere,line;	// Shapes
 let sundst,sunalt,orbrad,sunang; // Shape variables
 let elevation, azimuth;			// Results
 //-	Display Variables ----------------------------------------------------------
@@ -155,7 +155,7 @@ function initAll() {
 	scene.add(ground);
 	//- Compass ----------------------------------------------------------------
 	let cmpgeo = new THREE.CircleGeometry(sunsiz,24);
-	let cmpmat = new THREE.MeshBasicMaterial({color: 0x000000});
+	let cmpmat = new THREE.MeshBasicMaterial({color: "black"});
 		cmpmat.wireframe = true;
 	compass = new THREE.Mesh(cmpgeo,cmpmat);
 		compass.rotation.order = "YXZ";
@@ -164,9 +164,17 @@ function initAll() {
 	scene.add(compass);
 	//- Sun --------------------------------------------------------------------
 	let sungeo = new THREE.SphereGeometry(sunrad,32,16);
-	let sunmat = new THREE.MeshBasicMaterial({color: 0xff0000});
+	let sunmat = new THREE.MeshBasicMaterial({color: "red"});
 	sun = new THREE.Mesh(sungeo,sunmat);
+//	sun.position.set(0,0,-orbrad);
 	scene.add(sun);
+	//- Sun Disk ---------------------------------------------------------------
+	let dskgeo = new THREE.CircleGeometry(sunsiz,32);
+	let dskmat = new THREE.MeshBasicMaterial({color: "yellow", side: THREE.DoubleSide, transparent: true, opacity: .5});
+	disk = new THREE.Mesh(dskgeo,dskmat);
+		disk.rotation.order = "YXZ";
+		disk.rotateX(-Math.PI*0.5); // Tilt Level
+	scene.add(disk);
 	// Orbit -------------------------------------------------------------------
 	let positions = [];
 	positions.push(0,0,0);
@@ -175,10 +183,11 @@ function initAll() {
 	let orbgeo = new THREE.BufferGeometry();
 		orbgeo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(positions),3));
 		orbgeo.rotateX(-Math.PI*0.5);
-	let orbmat = new THREE.LineBasicMaterial({color: 0xff0000});
+	let orbmat = new THREE.LineBasicMaterial({color: "red"});
 	orbit = new THREE.Line(orbgeo,orbmat);
 	orbit.rotation.order = "YXZ";
 	scene.add(orbit);
+		orbit.add(disk);
 	//- Sun Center -------------------------------------------------------------
 	center = new THREE.Object3D();
 	center.rotation.order = "XYZ";
@@ -186,14 +195,16 @@ function initAll() {
 	center.add(sun);
 	center.add(orbit);
 	//- Sphere -----------------------------------------------------------------
-	let eargeo = new THREE.SphereGeometry(sunsiz,24,12);
-	let earmat = new THREE.MeshBasicMaterial({color: 0x000000});
-		earmat.wireframe = true;
-	earth = new THREE.Mesh(eargeo,earmat);
-	scene.add(earth);
-	earth.visible = false;		// Default setting = not visible
+	let sphgeo = new THREE.SphereGeometry(sunsiz,24,12);
+	let sphmat = new THREE.MeshBasicMaterial({color: "black"});
+		sphmat.wireframe = true;
+	sphere = new THREE.Mesh(sphgeo,sphmat);
+	scene.add(sphere);
+	sphere.visible = false;		// Default setting = not visible
+	//- Compute Position and Rotation of Objects -------------------------------
+	MeshComp();
 	//- Line -------------------------------------------------------------------
-	let linmat = new THREE.LineBasicMaterial({color: 0x0000ff});
+	let linmat = new THREE.LineBasicMaterial({color: "blue"});
 	let points = [];
 	points.push( new THREE.Vector3(0,0,0));
 	points.push( new THREE.Vector3(0,0,-orbrad));
@@ -201,8 +212,6 @@ function initAll() {
 	line = new THREE.Line(lingeo,linmat);
 	line.rotation.order = "YXZ";
 	scene.add(line);
-	//- Compute Position and Rotation of Objects -------------------------------
-	MeshComp();
 }
 
 //=	RENDALL ====================//==============================================
@@ -216,6 +225,7 @@ function rendAll() {
 	let x = Math.sin(daydeg*DegRad);
 	let y = Math.cos(daydeg*DegRad)*Math.sin(earlat*DegRad)-Math.cos(earlat*DegRad)*Math.tan(eardec*DegRad);
 	azimuth = Mod360(Math.atan2(x,y)*RadDeg+hemadj);
+	// Print to Console
 	console.log(
 		Math.round(elevation*100)/100,
 		Math.round(azimuth*100)/100
@@ -355,8 +365,8 @@ function PrevLati() {
 
 //- Toggle Sphere
 function ToglSphr() {
-	if (earth.visible == false) earth.visible = true;
-	else if (earth.visible == true) earth.visible = false;
+	if (sphere.visible == false) sphere.visible = true;
+	else if (sphere.visible == true) sphere.visible = false;
 }
 
 //= RESIZE =====================================================================
