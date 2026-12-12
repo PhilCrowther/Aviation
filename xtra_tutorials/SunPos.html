@@ -64,7 +64,8 @@ import WebGPU from 'three/addons/capabilities/WebGPU.js';
 //- Inputs ---------------------------------------------------------------------			
 let earlat = 35;				// Latitude
 let earmos = 12;				// Winter Solstice (0 mos), Equinox (3 and 9 mos), Summer Solstice (6 mos)
-let daytim = 12;				// Time of day (0 to 24, where Noon = 12)
+let daytim = 12;				// Time of day (0 to 24, where indicated noon = 12)
+let tmzadj = 0;					// Hours difference between indicated noon and actual noon when sin is directly overhead
 let hemadj = 180;				// 180 for Northern Hemisphere; 0 for Southern Hemisphere (not computed)
 //-	Constants ------------------------------------------------------------------
 let DegRad = Math.PI/180;		// Convert Degrees to Radians
@@ -92,18 +93,16 @@ let	renderer = new THREE.WebGPURenderer({antialias: true});
 	window.addEventListener("resize", onWindowResize, false);
 //= VARIABLES ==================//==============================================
 //-	General --------------------------------------------------------------------
-let eardeg,eardec;				// Basic Computations
+let daydeg,eardeg,eardec;		// Basic Computations
 let ground,compass,earth,sun,orbit,center,line;	// Shapes
-let sundst,sunalt,orbrad;		// Shape variables
+let sundst,sunalt,orbrad,sunang; // Shape variables
 let elevation, azimuth;			// Results
 //-	Display Variables ----------------------------------------------------------
 let	grdsiz = 10;				// Basic Size of Ground Circle
 let sunsiz = 15;				// Basic Size of Sun Circle
 let sunrad = 0.5;				// Radius of the Sun
 //- Basic Computations ---------------------------------------------------------
-let daydeg = Mod360(daytim*15+180);	// Degrees
-	MoreMnth();
-let sunang = 90-earlat;
+	BaseComp();
 //-	Test -----------------------------------------------------------------------
 let worldPosition = new THREE.Vector3();
 //= HTML OVERLAY TEXT ==========//===============================================
@@ -163,18 +162,10 @@ function initAll() {
 		compass.rotateX(-Math.PI*0.5); // Tilt Level
 		compass.position.set(0,0.01,0);
 	scene.add(compass);
-	//- Sphere -----------------------------------------------------------------
-	let eargeo = new THREE.SphereGeometry(sunsiz,24,12);
-	let earmat = new THREE.MeshBasicMaterial({color: 0x000000});
-		earmat.wireframe = true;
-	earth = new THREE.Mesh(eargeo,earmat);
-	scene.add(earth);
-	earth.visible = false;		// Default setting = not visible
 	//- Sun --------------------------------------------------------------------
 	let sungeo = new THREE.SphereGeometry(sunrad,32,16);
 	let sunmat = new THREE.MeshBasicMaterial({color: 0xff0000});
 	sun = new THREE.Mesh(sungeo,sunmat);
-	sun.position.set(0,0,-orbrad);
 	scene.add(sun);
 	// Orbit -------------------------------------------------------------------
 	let positions = [];
@@ -187,7 +178,6 @@ function initAll() {
 	let orbmat = new THREE.LineBasicMaterial({color: 0xff0000});
 	orbit = new THREE.Line(orbgeo,orbmat);
 	orbit.rotation.order = "YXZ";
-	orbit.scale.setScalar(sundst);
 	scene.add(orbit);
 	//- Sun Center -------------------------------------------------------------
 	center = new THREE.Object3D();
@@ -195,7 +185,13 @@ function initAll() {
 	scene.add(center)
 	center.add(sun);
 	center.add(orbit);
-	CntrComp();
+	//- Sphere -----------------------------------------------------------------
+	let eargeo = new THREE.SphereGeometry(sunsiz,24,12);
+	let earmat = new THREE.MeshBasicMaterial({color: 0x000000});
+		earmat.wireframe = true;
+	earth = new THREE.Mesh(eargeo,earmat);
+	scene.add(earth);
+	earth.visible = false;		// Default setting = not visible
 	//- Line -------------------------------------------------------------------
 	let linmat = new THREE.LineBasicMaterial({color: 0x0000ff});
 	let points = [];
@@ -205,11 +201,13 @@ function initAll() {
 	line = new THREE.Line(lingeo,linmat);
 	line.rotation.order = "YXZ";
 	scene.add(line);
+	//- Compute Position and Rotation of Objects -------------------------------
+	MeshComp();
 }
 
 //=	RENDALL ====================//==============================================
 function rendAll() {
-	//- Sun Position - Standard Formulas (displayed in console)
+	//- Sun Angles - Standard Formulas (displayed in console)
 	// Elevation
 	let a1 = Math.cos(daydeg*DegRad)*Math.cos(earlat*DegRad)*Math.cos(eardec*DegRad);
 	let a2 = Math.sin(earlat*DegRad)*Math.sin(eardec*DegRad);
@@ -222,7 +220,7 @@ function rendAll() {
 		Math.round(elevation*100)/100,
 		Math.round(azimuth*100)/100
 	);
-	//- Sun Position - Derived from Graphics
+	//- Sun Angles - Derived from Sun Object Position
 	scene.updateMatrixWorld()
 	sun.getWorldPosition(worldPosition);
 	elevation = Math.asin(worldPosition.y/sunsiz)*RadDeg;
@@ -230,7 +228,7 @@ function rendAll() {
 	line.rotation.set(elevation*DegRad,-Mod360(180+azimuth)*DegRad,0);
 	if (elevation >= 0) scene.background = new THREE.Color("white");
 	if (elevation < 0) scene.background = new THREE.Color("lightgray");
-	//- Print
+	//- Display Results
 	dsp_Dec = eardec;
 	dsp_DecNode.nodeValue = dsp_Dec.toFixed(2);
 	dsp_Lat = earlat;
@@ -245,6 +243,37 @@ function rendAll() {
 	dsp_AziNode.nodeValue = dsp_Azi.toFixed(2);
 	//
 	renderer.render(scene, camera);
+}
+
+//= COMPUTATIONS ===============//==============================================
+
+//- Basic Computations ---------------------------------------------------------
+
+function BaseComp() {
+	daydeg = Mod360((daytim+tmzadj)*15+180); // Degrees
+	eardeg = 360*earmos/12;
+	if (earmos == 12) eardeg = 0;
+	eardec = -23.44 * Math.cos(eardeg*DegRad); // Declination Angle (-23.44 to 23.44)
+}
+
+//- Object Computations --------------------------------------------------------
+
+function MeshComp() {
+	// Object Computations
+	sundst = Math.cos(eardec*DegRad);	// radius of sun orbit
+	sunalt = -Math.sin(eardec*DegRad);	// altitude of sun orbit center
+	orbrad = sunsiz*sundst;		// Radius of Orbit
+	sunang = 90-earlat;
+	// Object Positon and Rotation
+	sun.position.set(0,0,-orbrad);
+	orbit.scale.setScalar(sundst);
+	center.position.set(
+		0,
+		-sunsiz*sunalt*Math.cos(sunang*DegRad),
+		-sunsiz*sunalt*Math.sin(sunang*DegRad)
+	);
+	center.rotation.x = sunang*DegRad;
+	center.rotation.y = -daydeg*DegRad;
 }
 
 //= GEOMETRIC CONVERSIONS ======//==============================================
@@ -276,16 +305,16 @@ function onDocumentKeyDown(event) {
 function NextHour() {
 	daytim++;
 	if (daytim > 24) daytim = 0;
-	daydeg = Mod360(daytim*15+180);	// Degrees
-	CntrComp();
+	BaseComp();
+	MeshComp();
 }
 
 //- Prev Hour
 function PrevHour() {
 	daytim--;
 	if (daytim < 0) daytim = 24;
-	daydeg = Mod360(daytim*15+180);	// Degrees
-	CntrComp();
+	BaseComp();
+	MeshComp();
 }
 
 //- Month Computations ---------------------------------------------------------
@@ -294,30 +323,16 @@ function PrevHour() {
 function NextMnth() {
 	earmos++;
 	if (earmos > 12) earmos = 1;
-	MoreMnth();
-	sun.position.set(0,0,-orbrad);	
-	orbit.scale.setScalar(sundst);
-	CntrComp();
+	BaseComp();
+	MeshComp();
 }
 
 //- Prev Month
 function PrevMnth() {
 	earmos--;
 	if (earmos < 1) earmos = 12;
-	MoreMnth();
-	sun.position.set(0,0,-orbrad);
-	orbit.scale.setScalar(sundst);
-	CntrComp();
-}
-
-//- More Month
-function MoreMnth() {
-	eardeg = 360*earmos/12;
-	if (earmos == 12) eardeg = 0;
-	eardec = -23.44 * Math.cos(eardeg*DegRad); // Declination Angle (-23.44 to 23.44)
-	sundst = Math.cos(eardec*DegRad);	// radius of sun orbit
-	sunalt = -Math.sin(eardec*DegRad);	// altitude of sun orbit center
-	orbrad = sunsiz*sundst;		// Radius of Orbit
+	BaseComp();
+	MeshComp();
 }
 
 //- Latitude Computations ------------------------------------------------------
@@ -326,26 +341,14 @@ function MoreMnth() {
 function NextLati() {
 	earlat = earlat+5;
 	if (earlat > 85) earlat = 85;
-	CntrComp();
+	MeshComp();
 }
 
 //- Prev Latitude
 function PrevLati() {
 	earlat = earlat-5;
 	if (earlat < 0) earlat = 0;
-	CntrComp();
-}
-
-//- Center Computations --------------------------------------------------------
-function CntrComp() {
-	sunang = 90-earlat;
-	center.position.set(
-		0,
-		-sunsiz*sunalt*Math.cos(sunang*DegRad),
-		-sunsiz*sunalt*Math.sin(sunang*DegRad)
-	);
-	center.rotation.x = sunang*DegRad;
-	center.rotation.y = -daydeg*DegRad;
+	MeshComp();
 }
 
 //- Sphere --------------------------------------------------------------------
