@@ -94,7 +94,7 @@ let	renderer = new THREE.WebGPURenderer({antialias: true});
 //= VARIABLES ==================//==============================================
 //-	General --------------------------------------------------------------------
 let daydeg,eardeg,eardec;		// Basic Computations
-let ground,compass,disk,sun,orbit,center,sphere,line;	// Shapes
+let ground,compass,cone,sun,orbit,center,sphere,line;	// Shapes
 let sundst,sunalt,orbrad,sunang; // Shape variables
 let elevation, azimuth;			// Results
 //-	Display Variables ----------------------------------------------------------
@@ -168,13 +168,13 @@ function initAll() {
 	sun = new THREE.Mesh(sungeo,sunmat);
 //	sun.position.set(0,0,-orbrad);
 	scene.add(sun);
-	//- Sun Disk ---------------------------------------------------------------
-	let dskgeo = new THREE.CircleGeometry(sunsiz,32);
+	//- Sun Cone ---------------------------------------------------------------
+	let dskgeo = new THREE.ConeGeometry(sunsiz,.45*sunsiz,32,1,0);
 	let dskmat = new THREE.MeshBasicMaterial({color: "yellow", side: THREE.DoubleSide, transparent: true, opacity: .5});
-	disk = new THREE.Mesh(dskgeo,dskmat);
-		disk.rotation.order = "YXZ";
-		disk.rotateX(-Math.PI*0.5); // Tilt Level
-	scene.add(disk);
+	cone = new THREE.Mesh(dskgeo,dskmat);
+		cone.rotation.order = "YXZ";
+		cone.position.y = 0.225*sunsiz;
+	scene.add(cone);
 	// Orbit -------------------------------------------------------------------
 	let positions = [];
 	positions.push(0,0,0);
@@ -187,7 +187,7 @@ function initAll() {
 	orbit = new THREE.Line(orbgeo,orbmat);
 	orbit.rotation.order = "YXZ";
 	scene.add(orbit);
-		orbit.add(disk);
+		orbit.add(cone);
 	//- Sun Center -------------------------------------------------------------
 	center = new THREE.Object3D();
 	center.rotation.order = "XYZ";
@@ -277,6 +277,8 @@ function MeshComp() {
 	// Object Positon and Rotation
 	sun.position.set(0,0,-orbrad);
 	orbit.scale.setScalar(sundst);
+	cone.scale.y = -eardec/23.44;
+	cone.position.y = 0.225*sunsiz*-eardec/23.44;
 	center.position.set(
 		0,
 		-sunsiz*sunalt*Math.cos(sunang*DegRad),
