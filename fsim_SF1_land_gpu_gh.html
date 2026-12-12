@@ -9,7 +9,7 @@
 
 Copyright 2017-26, Phil Crowther <phil@philcrowther.com>
 Licensed under a Creative Commons Attribution-NonCommercial-ShareAlike 3.0 Unported License.
-Version dated 19 Nov 2026
+Version dated 12 Dec 2026
 
 A demo of a flight simulation of an animated airplane model over farmland using WebGPU and NodeMaterials.
 -->
@@ -1253,8 +1253,8 @@ function initXACShd(shd_,xac_,air_,gen_,sky_) {
 		shd_.ObjPtr[n].position.set(X,Y,Z);	
 	}
 	// Sun Offset per meter
-	shd_.SunOff.x = Math.sin(sky_.SunLat*DegRad)*Math.sin(Mod360(sky_.SunLon+180)*DegRad);	// cos(023)*sin(312) = 0.9205* 0.7431 =  0.6874
-	shd_.SunOff.y = Math.sin(sky_.SunLat*DegRad)*Math.cos(Mod360(sky_.SunLon+180)*DegRad);	// cps(023)*cos(312) = 0.9205*-0.6691 = -0.6189
+	shd_.SunOff.x = Math.sin(Mod360(sky_.SunLon+180)*DegRad);
+	shd_.SunOff.y = Math.cos(Mod360(sky_.SunLon+180)*DegRad);
 }
 
 //= MOVE SHADOWS ===============//==============================================
@@ -1271,8 +1271,9 @@ function moveXACShd(shd_,xac_,air_) {
 			//	Rotation
 			shd_.ObjPtr[n].rotation.y = xac_.AirObj[n].rotation.y;
 			//	Map Position
-			MapX = xac_.MapPos[n].x + xac_.MapPos[n].y * shd_.SunOff.x;
-			MapZ = xac_.MapPos[n].z + xac_.MapPos[n].y * shd_.SunOff.y;
+			let off = xac_.MapPos[n].y/Math.tan(sky_.SunLat*DegRad);
+			MapX = xac_.MapPos[n].x + off * shd_.SunOff.x;
+			MapZ = xac_.MapPos[n].z + off * shd_.SunOff.y;
 			//	Relative Position
 			X = MapX - air_.MapPos.x;
 			Y = 0.5-air_.MapPos.y;
