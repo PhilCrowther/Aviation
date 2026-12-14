@@ -1,0 +1,398 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+
+<!--
+A modified version of the three.js SunLight example
+This switches North from +X to -Z.
+Changes noted with ###
+-->
+
+<head>
+	<title>three.js webgpu - lights - sunlight</title>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+	<link type="text/css" rel="stylesheet" href="https://PhilCrowther.github.io/Aviation/styles/sunpos.css">
+</head>
+
+<body oncontextmenu="return false;">
+
+<div id="container">
+	<div class="overlay1">
+		<div>SUN POSITION</div>
+		<div>Northern Hemisphere  - Facing South</div>
+	</div>
+	<div class="overlay2">
+		<div>Declination.: <span id="dsp_Dec"></span> deg</div>
+		<div>Latitude....: <span id="dsp_Lat"></span> deg</div>
+		<div>&nbsp</div>
+		<div>Month.......: <span id="dsp_Mos"></span> ≈ 21st Day</div>
+		<div>Hour........: <span id="dsp_Hrs"></span> hour</div>
+		<div>Elevation...: <span id="dsp_Ele"></span> deg</div>
+		<div>Azimuth.....: <span id="dsp_Azi"></span> deg</div>
+	</div>
+	<div class="overlay3">
+		<div>Press A/S Keys to Change Months</div>
+		<div>Press Q/W Keys to Change Latitude</div>
+		<div>Press P to Toggle Sun Path Off/On</div>	
+	</div>
+</div>
+
+<script type="importmap">
+	{
+		"imports": {
+			"three": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.webgpu.js",
+			"three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.webgpu.js",
+			"three/tsl": "https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.tsl.js",
+			"three/addons/": "https://cdn.jsdelivr.net/npm/three@0.186.0/examples/jsm/"
+		}
+	}
+</script>
+
+<script type="module">
+
+import * as THREE from 'three/webgpu';
+import {color,cos, float, output, positionView, rangeFogFactor, reference, step, vec3, vec4} from 'three/tsl';
+import {FirstPersonControls} from 'three/addons/controls/FirstPersonControls.js';
+import {Inspector} from 'three/addons/inspector/Inspector.js';
+import {SkyMesh} from 'three/addons/objects/SkyMesh.js';
+import {SunLight} from 'three/addons/lights/SunLight.js';
+import {SunLightNode} from 'three/addons/lights/SunLightNode.js';
+
+//	Constants
+let DegRad = Math.PI/180;	// ### Convert Degrees to Radians
+let RadDeg = 180/Math.PI;	// ### Convert Radians to Degrees
+//	Variables
+let renderTarget;
+const params = {
+	showCascades: false,
+	far: 1000,
+	resolution: 2048,
+	azimuth: 135,
+	elevation: 10
+};
+//	Colors
+let _sunDay = new THREE.Color(0xfff2e3), _sunDusk = new THREE.Color(0xff8a3d);
+let _fogDay = new THREE.Color(0xd8e2ea), _fogDusk = new THREE.Color(0xd9a273);
+//	Scene
+let	scene = new THREE.Scene();
+	scene.fog = new THREE.Fog(0x000000, 500, 4000);
+	scene.environmentIntensity = 0.5;
+//	Camera
+let	camera = new THREE.PerspectiveCamera(60,window.innerWidth/window.innerHeight,0.5,7500); // ###
+//	camera.position.set(60, 8, 0);
+//	camera.lookAt(- 60, 8, 0);
+	camera.position.set(0,25,0); // ###
+	camera.rotation.set(5*DegRad,0,0); // ###
+//	Renderer
+let	renderer = new THREE.WebGPURenderer({antialias: true});
+	renderer.library.addLight(SunLightNode,SunLight);
+	renderer.setPixelRatio(window.devicePixelRatio);
+	renderer.setSize(window.innerWidth, window.innerHeight);
+	renderer.setAnimationLoop(animate);
+	renderer.shadowMap.enabled = true;
+	renderer.toneMapping = THREE.ACESFilmicToneMapping;
+	renderer.toneMappingExposure = 0.6;
+	renderer.inspector = new Inspector();
+	document.body.appendChild(renderer.domElement);
+//	Controls
+let	controls = new FirstPersonControls(camera, renderer.domElement);
+	controls.movementSpeed = 40;
+	controls.lookSpeed = 0.2;
+//	Timer
+let	timer = new THREE.Timer();
+let	pmremGenerator = new THREE.PMREMGenerator(renderer);
+let	sceneEnv = new THREE.Scene();
+//	Sky
+let	sky = new SkyMesh();
+	sky.scale.setScalar(9000);
+	scene.add(sky);
+	sky.turbidity.value = 3;
+	sky.rayleigh.value = 2;
+	sky.cloudSpeed.value = 0; // keep the clouds static, like the WebGL version
+	sky.showSunDisc.value = false; // the sun is represented by the light
+//	Sun
+let	sunLight = new SunLight();
+	sunLight.castShadow = true;
+	sunLight.shadow.camera.far = params.far; // maximum shadow distance
+	sunLight.shadow.mapSize.setScalar(params.resolution);
+	sunLight.shadow.normalBias = 0.05;
+	scene.add(sunLight);
+//- Inputs  (### variables below are new)
+	document.addEventListener("keydown", onDocumentKeyDown, false);
+	window.addEventListener("resize", onWindowResize, false);
+//	Sun Position
+//	Inputs
+let earlat = 35;  // Latitude
+let earmos = 0;   // Winter Solstice (0 mos), Equinox (3 and 9 mos), Summer Solstice (6 mos)
+let daytim = 6;  // Time of day (0 to 24, where indicated noon = 12)
+let tmzadj = 0;	  // Hours difference between indicated noon and actual noon (where sun is drectly overhead)
+let hemadj = 180; // 180 for Northern Hemisphere; 0 for Southern Hemisphere (not computed)
+//	Objects
+let sunsiz = 6000;			// Basic Size of Sun Circle
+let sunrad = 75;			// Radius of the Sun
+//	Shared Variables
+let daydeg,eardeg,eardec;
+let sundst,sunalt,orbrad,sunang;
+let sun,orbit,center;
+//= HTML OVERLAY TEXT ==========//===============================================
+let dsp_DecElement = document.getElementById("dsp_Dec"); // Declination
+let dsp_DecNode = document.createTextNode("");
+	dsp_DecElement.appendChild(dsp_DecNode);
+let dsp_LatElement = document.getElementById("dsp_Lat"); // Latitude
+let dsp_LatNode = document.createTextNode("");
+	dsp_LatElement.appendChild(dsp_LatNode);
+let dsp_MosElement = document.getElementById("dsp_Mos"); // Months (1 to 12)
+let dsp_MosNode = document.createTextNode("");
+	dsp_MosElement.appendChild(dsp_MosNode);
+let dsp_HrsElement = document.getElementById("dsp_Hrs"); // Hour (0 to 24)
+let dsp_HrsNode = document.createTextNode("");
+	dsp_HrsElement.appendChild(dsp_HrsNode);
+let dsp_EleElement = document.getElementById("dsp_Ele"); // Elevation
+let dsp_EleNode = document.createTextNode("");
+	dsp_EleElement.appendChild(dsp_EleNode);
+let dsp_AziElement = document.getElementById("dsp_Azi"); // Azimuth
+let dsp_AziNode = document.createTextNode("");
+	dsp_AziElement.appendChild(dsp_AziNode);
+let dsp_Dec,dsp_Lat,dsp_Mos,dsp_Hrs,dsp_Ele, dsp_Azi;
+//= KEYS =======================//==============================================
+let key_ = {
+		NextMnth: 78,			// N
+		PrevMnth: 77,			// M
+		NextLati: 75,			// K
+		PrevLati: 76,			// L
+		ToglOrbt: 80,			// O
+	}
+//
+	renderer.init().then(updateSun);
+
+init();
+
+function init() {
+	// ground
+	const ground = new THREE.Mesh(new THREE.PlaneGeometry(10000, 10000), new THREE.MeshStandardMaterial({color: 0xa39f8e}));
+	ground.rotation.x = - 90*DegRad;
+	ground.receiveShadow = true;
+	scene.add(ground);
+	const dummy = new THREE.Object3D();
+	// an avenue of thin posts shows the shadow resolution from up close
+	// all the way down to the shadow distance
+	const posts = new THREE.InstancedMesh(new THREE.BoxGeometry(1,10,1), new THREE.MeshStandardMaterial({color: 0x475161}), 120);
+	posts.castShadow = true;
+	posts.receiveShadow = true;
+	scene.add(posts);
+	for (let i = 0; i < 60; i ++) {
+		for (const side of [- 1, 1]) {
+			dummy.position.set(side * 13,5,30 - i * 17); // ### switched x and z
+			dummy.updateMatrix();
+			posts.setMatrixAt(i * 2 + (side + 1) / 2, dummy.matrix);
+		}
+	}
+	// towers for large shadows in the distance
+	const towers = new THREE.InstancedMesh(new THREE.BoxGeometry(10,1,10), new THREE.MeshStandardMaterial(), 60);
+	towers.castShadow = true;
+	towers.receiveShadow = true;
+	scene.add(towers);
+	const towerColors = [new THREE.Color(0x08d9d6), new THREE.Color(0xff2e63)];
+	THREE.MathUtils.seededRandom(6);
+	for (let i = 0; i < 30; i ++) {
+		for (const side of [- 1, 1]) {
+			const height = 20 + THREE.MathUtils.seededRandom() * 40;
+			dummy.position.set(side * (38 + THREE.MathUtils.seededRandom() * 55), height / 2, - 40 - i * 32 - THREE.MathUtils.seededRandom() * 10); // ### switched x and z
+			dummy.scale.y = height;
+			dummy.updateMatrix();
+			const index = i * 2 + (side + 1) / 2;
+			towers.setMatrixAt(index, dummy.matrix);
+			towers.setColorAt(index, towerColors[(i + (side + 1) / 2) % 2]);
+		}
+	}
+	//
+	window.addEventListener('resize', function () {
+		camera.aspect = window.innerWidth / window.innerHeight;
+		camera.updateProjectionMatrix();
+		renderer.setSize(window.innerWidth, window.innerHeight);
+		controls.handleResize();
+	});
+}
+
+function updateSun() {
+	sunLight.position.setFromSphericalCoords(1,-THREE.MathUtils.degToRad(90-params.elevation),THREE.MathUtils.degToRad(270+params.azimuth)); // ###
+	// the sun light warms up and fades towards the horizon
+	let daylight = Math.min(1,params.elevation/30);
+	sunLight.color.lerpColors(_sunDusk,_sunDay,daylight);
+	sunLight.intensity = 3 + daylight * 2;
+	scene.fog.color.lerpColors(_fogDusk,_fogDay,daylight);
+	sky.sunPosition.value.copy(sunLight.position);
+	// light the scene with the sky itself
+	if (renderTarget !== undefined) renderTarget.dispose();
+	sceneEnv.add(sky);
+	renderTarget = pmremGenerator.fromScene(sceneEnv);
+	scene.add(sky);
+	scene.environment = renderTarget.texture;
+	initSunPos();
+	compSunPos();
+	compObject();
+}
+
+//= ANIMATE ====================================================================
+
+function animate() {
+	timer.update();
+	controls.update(timer.getDelta());
+	daytim = daytim + .01;
+	if (daytim > 24) daytim = 0;
+	compSunPos();
+	compObject();
+	sunLight.position.setFromSphericalCoords(1,-THREE.MathUtils.degToRad(90-params.elevation),THREE.MathUtils.degToRad(270+params.azimuth)); // ###
+	//- Display Results
+	dsp_Dec = eardec;
+	dsp_DecNode.nodeValue = dsp_Dec.toFixed(2);
+	dsp_Lat = earlat;
+	dsp_LatNode.nodeValue = dsp_Lat.toFixed(2);
+	dsp_Mos = earmos;
+	dsp_MosNode.nodeValue = dsp_Mos.toFixed(0);	
+	dsp_Hrs = daytim;
+	dsp_HrsNode.nodeValue = dsp_Hrs.toFixed(0);
+	dsp_Ele = params.elevation;
+	dsp_EleNode.nodeValue = dsp_Ele.toFixed(2);
+	dsp_Azi = params.azimuth;
+	dsp_AziNode.nodeValue = dsp_Azi.toFixed(2);
+	//
+	renderer.render(scene, camera);
+}
+
+//= SUN POSITION ===============================================================
+
+// Initialize
+function initSunPos() {
+	//- Sun --------------------------------------------------------------------
+	let sungeo = new THREE.SphereGeometry(sunrad,32,16);
+	let sunmat = new THREE.MeshBasicMaterial({color: "white"});
+	sun = new THREE.Mesh(sungeo,sunmat);
+	// Orbit -------------------------------------------------------------------
+	let positions = [];
+	positions.push(0,0,0);
+	for (let i = 0; i < 361; i++) {positions.push(sunsiz*Math.cos((i+90)*DegRad),sunsiz*Math.sin((i+90)*DegRad),0);}
+	positions.push(0,0,0);
+	let orbgeo = new THREE.BufferGeometry();
+		orbgeo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(positions),3));
+		orbgeo.rotateX(-Math.PI*0.5);
+	let orbmat = new THREE.LineBasicMaterial({color: "red"});
+	orbit = new THREE.Line(orbgeo,orbmat);
+	orbit.rotation.order = "YXZ";
+	scene.add(orbit);
+	//- Sun Center -------------------------------------------------------------
+	center = new THREE.Object3D();
+	center.rotation.order = "XYZ";
+	scene.add(center)
+	center.add(sun);
+	center.add(orbit);
+	center.position.copy(camera.position);
+}
+
+// Basic Computations
+function compSunPos() {
+	daydeg = Mod360((daytim+tmzadj)*15+180); // Degrees
+	eardeg = 360*earmos/12;
+	if (earmos == 12) eardeg = 0;
+	eardec = -23.44 * Math.cos(eardeg*DegRad); // Declination Angle (-23.44 to 23.44)
+	// Compute Elevation
+	let a1 = Math.cos(daydeg*DegRad)*Math.cos(earlat*DegRad)*Math.cos(eardec*DegRad);
+	let a2 = Math.sin(earlat*DegRad)*Math.sin(eardec*DegRad);
+	params.elevation = Math.asin(a1+a2)*RadDeg;
+	// Compute Azimuth
+	let x = Math.sin(daydeg*DegRad);
+	let y = Math.cos(daydeg*DegRad)*Math.sin(earlat*DegRad)-Math.cos(earlat*DegRad)*Math.tan(eardec*DegRad);
+	params.azimuth = -Mod360(Math.atan2(x,y)*RadDeg+hemadj)-90;
+}
+
+function compObject() {
+	// Object Computations
+	sundst = Math.cos(eardec*DegRad);	// radius of sun orbit
+	sunalt = -Math.sin(eardec*DegRad);	// altitude of sun orbit center
+	orbrad = sunsiz*sundst;		// Radius of Orbit
+	sunang = 90-earlat;
+	// Object Positon and Rotation
+	sun.position.set(0,0,-orbrad);
+	orbit.scale.setScalar(sundst);
+	center.position.set(
+		0,
+		-sunsiz*sunalt*Math.cos(sunang*DegRad),
+		-sunsiz*sunalt*Math.sin(sunang*DegRad)
+	);
+	center.rotation.x = sunang*DegRad;
+	center.rotation.y = -daydeg*DegRad;
+}
+
+//  Converts degrees to 360
+function Mod360(deg) {
+	while (deg < 0) deg = deg+360; // Make deg a positive number
+	deg = deg % 360;			// Compute remainder of any number divided by 360
+return deg;}
+
+//- KEYBOARD ===================//==============================================
+
+//- Keyboard (Down) ------------------------------------------------------------
+function onDocumentKeyDown(event) {
+	let keyCode = event.which;
+	// Basic
+	if (event.keyCode == key_.NextMnth) NextMnth();	// Next Month
+	if (event.keyCode == key_.PrevMnth) PrevMnth();	// Last Month
+	if (event.keyCode == key_.NextLati) NextLati();	// Next Latitude
+	if (event.keyCode == key_.PrevLati) PrevLati();	// Last Latitude
+	if (event.keyCode == key_.ToglOrbt) ToglOrbt();	// Togle Orbit Off/On
+}
+
+//- Month Computations ---------------------------------------------------------
+
+//- Next Month
+function NextMnth() {
+	earmos++;
+	if (earmos > 12) earmos = 1;
+	BaseComp();
+	MeshComp();
+}
+
+//- Prev Month
+function PrevMnth() {
+	earmos--;
+	if (earmos < 1) earmos = 12;
+	BaseComp();
+	MeshComp();
+}
+
+//- Latitude Computations ------------------------------------------------------
+
+//- Next Latitude
+function NextLati() {
+	earlat = earlat+5;
+	if (earlat > 85) earlat = 85;
+	MeshComp();
+}
+
+//- Prev Latitude
+function PrevLati() {
+	earlat = earlat-5;
+	if (earlat < 0) earlat = 0;
+	MeshComp();
+}
+
+//- Orbit --------------------------------------------------------------------
+
+//- Toggle Orbit
+function ToglOrbt() {
+	if (orbit.visible == false) orbit.visible = true;
+	else if (orbit.visible == true) orbit.visible = false;
+}
+
+//= RESIZE =====================================================================
+function onWindowResize() {
+	const width = window.innerWidth;
+	const height = window.innerHeight;
+	camera.aspect = width/height;
+	camera.updateProjectionMatrix();
+	renderer.setSize(width, height);
+}
+
+</script>
+</body>
+</html>
