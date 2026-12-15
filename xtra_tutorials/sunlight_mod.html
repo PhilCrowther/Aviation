@@ -33,7 +33,7 @@ Changes noted with ###
 	<div class="overlay3">
 		<div>Press A/S Keys to Change Months</div>
 		<div>Press Q/W Keys to Change Latitude</div>
-		<div>Press P to Toggle Sun Path Off/On</div>	
+		<div>Press Z to Toggle Sun Path Off/On</div>	
 	</div>
 </div>
 
@@ -52,7 +52,6 @@ Changes noted with ###
 
 import * as THREE from 'three/webgpu';
 import {color,cos, float, output, positionView, rangeFogFactor, reference, step, vec3, vec4} from 'three/tsl';
-import {FirstPersonControls} from 'three/addons/controls/FirstPersonControls.js';
 import {Inspector} from 'three/addons/inspector/Inspector.js';
 import {SkyMesh} from 'three/addons/objects/SkyMesh.js';
 import {SunLight} from 'three/addons/lights/SunLight.js';
@@ -61,6 +60,10 @@ import {SunLightNode} from 'three/addons/lights/SunLightNode.js';
 //	Constants
 let DegRad = Math.PI/180;	// ### Convert Degrees to Radians
 let RadDeg = 180/Math.PI;	// ### Convert Radians to Degrees
+//	Camera Variables
+let camRot = new THREE.Vector2(0,180);
+let camLim = new THREE.Vector2(85,-85);
+let	onPointerDownX,onPointerDownY,onPointerDownLon,onPointerDownLat;
 //	Variables
 let renderTarget;
 const params = {
@@ -79,10 +82,9 @@ let	scene = new THREE.Scene();
 	scene.environmentIntensity = 0.5;
 //	Camera
 let	camera = new THREE.PerspectiveCamera(60,window.innerWidth/window.innerHeight,0.5,7500); // ###
-//	camera.position.set(60, 8, 0);
-//	camera.lookAt(- 60, 8, 0);
-	camera.position.set(0,25,0); // ###
-	camera.rotation.set(5*DegRad,0,0); // ###
+	camera.rotation.order = "YXZ";
+	camera.position.y = 25;
+	camera.rotation.set(-90*DegRad,180*DegRad,0);	// Default = looking in
 //	Renderer
 let	renderer = new THREE.WebGPURenderer({antialias: true});
 	renderer.library.addLight(SunLightNode,SunLight);
@@ -94,10 +96,6 @@ let	renderer = new THREE.WebGPURenderer({antialias: true});
 	renderer.toneMappingExposure = 0.6;
 	renderer.inspector = new Inspector();
 	document.body.appendChild(renderer.domElement);
-//	Controls
-let	controls = new FirstPersonControls(camera, renderer.domElement);
-	controls.movementSpeed = 40;
-	controls.lookSpeed = 0.2;
 //	Timer
 let	timer = new THREE.Timer();
 let	pmremGenerator = new THREE.PMREMGenerator(renderer);
@@ -118,8 +116,12 @@ let	sunLight = new SunLight();
 	sunLight.shadow.normalBias = 0.05;
 	scene.add(sunLight);
 //- Inputs  (### variables below are new)
+	renderer.domElement.addEventListener("mousedown", onMouseDown, false);
+	renderer.domElement.addEventListener("mouseup", onMouseUp, false);
+	renderer.domElement.addEventListener("mousemove", onMouseMove, false);
 	document.addEventListener("keydown", onDocumentKeyDown, false);
 	window.addEventListener("resize", onWindowResize, false);
+let	isUserInteracting = false;						// Initial value
 //	Sun Position
 //	Inputs
 let earlat = 35;  // Latitude
@@ -156,11 +158,11 @@ let dsp_AziNode = document.createTextNode("");
 let dsp_Dec,dsp_Lat,dsp_Mos,dsp_Hrs,dsp_Ele, dsp_Azi;
 //= KEYS =======================//==============================================
 let key_ = {
-		NextMnth: 78,			// N
-		PrevMnth: 77,			// M
-		NextLati: 75,			// K
-		PrevLati: 76,			// L
-		ToglOrbt: 80,			// O
+		NextMnth: 65,			// A
+		PrevMnth: 83,			// S
+		NextLati: 81,			// Q
+		PrevLati: 87,			// W
+		ToglOrbt: 90,			// Z
 	}
 //
 	renderer.init().then(updateSun);
@@ -237,12 +239,16 @@ function updateSun() {
 
 function animate() {
 	timer.update();
-	controls.update(timer.getDelta());
+	moveCamera();	
 	daytim = daytim + .01;
 	if (daytim > 24) daytim = 0;
 	compSunPos();
 	compObject();
-	sunLight.position.setFromSphericalCoords(1,-THREE.MathUtils.degToRad(90-params.elevation),THREE.MathUtils.degToRad(270+params.azimuth)); // ###
+	sunLight.position.setFromSphericalCoords(1,-THREE.MathUtils.degToRad(90-params.elevation),THREE.MathUtils.degToRad(270+params.azimuth));
+	//- Turn Sun On/Off
+	let daylight = Math.min(1,params.elevation/30);
+	if (params.elevation >  0) sunLight.intensity = 3 + daylight * 2;	
+	if (params.elevation <= 0) sunLight.intensity = 0.1;
 	//- Display Results
 	dsp_Dec = eardec;
 	dsp_DecNode.nodeValue = dsp_Dec.toFixed(2);
@@ -270,9 +276,7 @@ function initSunPos() {
 	sun = new THREE.Mesh(sungeo,sunmat);
 	// Orbit -------------------------------------------------------------------
 	let positions = [];
-	positions.push(0,0,0);
-	for (let i = 0; i < 361; i++) {positions.push(sunsiz*Math.cos((i+90)*DegRad),sunsiz*Math.sin((i+90)*DegRad),0);}
-	positions.push(0,0,0);
+	for (let i = 0; i < 360; i++) {positions.push(sunsiz*Math.cos((i+90)*DegRad),sunsiz*Math.sin((i+90)*DegRad),0);}
 	let orbgeo = new THREE.BufferGeometry();
 		orbgeo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(positions),3));
 		orbgeo.rotateX(-Math.PI*0.5);
@@ -376,12 +380,43 @@ function PrevLati() {
 	MeshComp();
 }
 
-//- Orbit --------------------------------------------------------------------
+//- Orbit ---------------------------------------------------------------------
 
 //- Toggle Orbit
 function ToglOrbt() {
 	if (orbit.visible == false) orbit.visible = true;
 	else if (orbit.visible == true) orbit.visible = false;
+}
+
+//= Inputs =====================================================================
+
+function onMouseDown(event) {
+	event.preventDefault();
+	isUserInteracting = true;
+	onPointerDownX = event.clientX;
+	onPointerDownY = event.clientY;
+	onPointerDownLon = camRot.y;
+	onPointerDownLat = camRot.x;
+}
+
+function onMouseUp(event) {
+	isUserInteracting = false;
+}
+
+function onMouseMove(event) {
+	if (isUserInteracting === true) {
+		camRot.y = (onPointerDownX - event.clientX) * 0.2 + onPointerDownLon;
+		camRot.y = Mod360(camRot.y);
+		camRot.x = (event.clientY - onPointerDownY) * 0.2 + onPointerDownLat;
+		camRot.x = Math.max(camLim.y, Math.min(camLim.x, camRot.x));
+	}
+}
+
+//= Move Camera ================================================================
+
+function moveCamera() {
+	camera.rotation.x = Mod360(-camRot.x)*DegRad;
+	camera.rotation.y = Mod360(camRot.y+180)*DegRad;	// Face south
 }
 
 //= RESIZE =====================================================================
