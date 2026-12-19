@@ -4,7 +4,7 @@
 <!--
 Copyright 2017-26, Phil Crowther <phil@philcrowther.com>
 Licensed under a Creative Commons Attribution-NonCommercial-ShareAlike 3.0 Unported License.
-Version dated 12 Dec 2026
+Version dated 17 Dec 2026
 
 This programs shows and computes the position of the sun using three.js object rotations.
 For now, this only shows results for the Northern Hemisphare.
@@ -59,6 +59,8 @@ Special thanks to Christoph Koulen for explaining the mechanics required to comp
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import WebGPU from 'three/addons/capabilities/WebGPU.js';
+import {FontLoader} from "three/addons/loaders/FontLoader.js";
+import {TextGeometry} from "three/addons/geometries/TextGeometry.js";
 
 //= VARIABLES -=================//==============================================
 //- Inputs ---------------------------------------------------------------------			
@@ -74,7 +76,7 @@ let RadDeg = 180/Math.PI;		// Convert Radians to Degrees
 let	container = document.createElement('div');
 	document.body.appendChild(container);
 let camera = new THREE.PerspectiveCamera(45,window.innerWidth/window.innerHeight,1,100000);
-	camera.position.set(.7*50,.7*20,.7*25);
+	camera.position.set(400,160,200);
 let	scene = new THREE.Scene();
 	scene.background = new THREE.Color("white");
 //- Ambient Light
@@ -91,6 +93,15 @@ let	renderer = new THREE.WebGPURenderer({antialias: true});
 //- Inputs
 	document.addEventListener("keydown", onDocumentKeyDown, false);
 	window.addEventListener("resize", onWindowResize, false);
+// 	Loading Manager
+let loadingManager = new THREE.LoadingManager();
+let RESOURCES_LOADED = false;
+	loadingManager.onLoad = function(){
+		console.log("loaded all resources");
+		RESOURCES_LOADED = true;
+//		initAll();
+	};
+let fontLoader = new FontLoader(loadingManager);
 //= VARIABLES ==================//==============================================
 //-	General --------------------------------------------------------------------
 let daydeg,eardeg,eardec;		// Basic Computations
@@ -98,13 +109,15 @@ let ground,compass,cone,sun,orbit,center,sphere,line;	// Shapes
 let sundst,sunalt,orbrad,sunang; // Shape variables
 let elevation, azimuth;			// Results
 //-	Display Variables ----------------------------------------------------------
-let	grdsiz = 10;				// Basic Size of Ground Circle
-let sunsiz = 15;				// Basic Size of Sun Circle
-let sunrad = 0.5;				// Radius of the Sun
+let	grdsiz = 100;				// Basic Size of Ground Circle
+let sunsiz = 150;				// Basic Size of Sun Circle
+let sunrad = 5;					// Radius of the Sun
 //- Basic Computations ---------------------------------------------------------
 	BaseComp();
 //-	Test -----------------------------------------------------------------------
 let worldPosition = new THREE.Vector3();
+//- Text
+let ChrWid = 12;				// Width of each character
 //= HTML OVERLAY TEXT ==========//===============================================
 let dsp_DecElement = document.getElementById("dsp_Dec"); // Declination
 let dsp_DecNode = document.createTextNode("");
@@ -153,6 +166,7 @@ function initAll() {
 		ground.rotation.order = "YXZ";
 		ground.rotateX(-Math.PI*0.5); // Tilt Level
 	scene.add(ground);
+	loadLabels();
 	//- Compass ----------------------------------------------------------------
 	let cmpgeo = new THREE.CircleGeometry(sunsiz,24);
 	let cmpmat = new THREE.MeshBasicMaterial({color: "black"});
@@ -166,7 +180,6 @@ function initAll() {
 	let sungeo = new THREE.SphereGeometry(sunrad,32,16);
 	let sunmat = new THREE.MeshBasicMaterial({color: "red"});
 	sun = new THREE.Mesh(sungeo,sunmat);
-//	sun.position.set(0,0,-orbrad);
 	scene.add(sun);
 	//- Sun Cone ---------------------------------------------------------------
 	let dskgeo = new THREE.ConeGeometry(sunsiz,.45*sunsiz,32,1,0);
@@ -286,6 +299,42 @@ function MeshComp() {
 	);
 	center.rotation.x = sunang*DegRad;
 	center.rotation.y = -daydeg*DegRad;
+}
+
+//- Load Labels ----------------------------------------------------------------
+
+function loadLabels() {
+	// Horizontal Rotator
+	let color = new THREE.Color("darkgreen");
+	// Horizontal Plane
+	//Text:	parent,color,text,pos,rot,flp
+	loadTxtLab(ground, color,"N",new THREE.Vector3(0,-grdsiz-60,0),new THREE.Vector3(0,0,180),1);
+	loadTxtLab(ground, color,"E",new THREE.Vector3(-grdsiz-60,0,0),new THREE.Vector3(0,0,90),2);
+	loadTxtLab(ground, color,"S",new THREE.Vector3(0,grdsiz+60,0),new THREE.Vector3(0,0,0),3);
+	loadTxtLab(ground, color,"W",new THREE.Vector3(grdsiz+60,0,0),new THREE.Vector3(0,0,270),4);
+}
+
+function loadTxtLab(parent,color,label,pos,rot,flp) {
+	fontLoader.load("https://threejs.org/examples/fonts/helvetiker_bold.typeface.json", function (font) {
+		let material = new THREE.MeshBasicMaterial({color: color});
+		let shape = font.generateShapes(label, ChrWid);
+		let geometry = new THREE.ShapeGeometry(shape,2);	
+		geometry.computeBoundingBox();
+		let xMid = -0.5*(geometry.boundingBox.max.x-geometry.boundingBox.min.x);
+		geometry.translate(xMid,0,0);
+		let meshA = new THREE.Mesh(geometry,material);
+		meshA.position.copy(pos);
+		meshA.rotation.set(rot.x*DegRad,rot.y*DegRad,rot.z*DegRad);
+		parent.add(meshA);
+		let meshB = meshA.clone();
+		meshB.rotation.y = meshB.rotation.y + 180*DegRad;
+		if (flp) {	// used for compass heading only
+			meshB.rotation.z = meshB.rotation.z + 180*DegRad;
+			if (flp == 1) meshB.position.y = meshB.position.y - 12;
+			if (flp == 3) meshB.position.y = meshB.position.y + 12;
+		}
+		parent.add(meshB);
+	});
 }
 
 //= GEOMETRIC CONVERSIONS ======//==============================================
