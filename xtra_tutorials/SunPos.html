@@ -4,7 +4,7 @@
 <!--
 Copyright 2017-26, Phil Crowther <phil@philcrowther.com>
 Licensed under a Creative Commons Attribution-NonCommercial-ShareAlike 3.0 Unported License.
-Version dated 17 Dec 2026
+Version dated 21 Dec 2026
 
 This programs shows and computes the position of the sun using three.js object rotations.
 For now, this only shows results for the Northern Hemisphare.
@@ -103,18 +103,21 @@ let RESOURCES_LOADED = false;
 let fontLoader = new FontLoader(loadingManager);
 //= VARIABLES ==================//==============================================
 //-	Shapes --------------------------------------------------------------------
-let ground = new THREE.Object3D();
-let center = new THREE.Object3D();
-let sun = new THREE.Object3D();
-let orbit = new THREE.Object3D();
-let cone = new THREE.Object3D();
+let hrzpln = new THREE.Object3D();
+let ctrrot = new THREE.Object3D();
+let sunobj = new THREE.Object3D();
+let orblin = new THREE.Object3D();
+let conobj = new THREE.Object3D();
 let sphere = new THREE.Object3D();
-let line = new THREE.Object3D();
-//- Add Primarey Objects to Scene
-	scene.add(ground);			// Stationary, Centered at 0,0,0
-	scene.add(center);			// Rotating and Moving
+let ptrlin = new THREE.Object3D();
+let hrzrot = new THREE.Object3D();
+let vrtpln = new THREE.Object3D();
+//- Add Primary Objects to Scene
+	scene.add(hrzpln);			// Stationary, Centered at 0,0,0
+	scene.add(ctrrot);			// Rotating and Moving
 	scene.add(sphere);			// Stationary, Centered at 0,0,0
-	scene.add(line);			// Stationary, Centered at 0,0,0
+	scene.add(ptrlin);			// Stationary, Centered at 0,0,0
+	scene.add(hrzrot);			// Rotating Y, Centered at 0,0,0
 //- Rotation Order
 let HNo = [0,0,0,0,0,0];		// Hrz Nos ###
 let VNo = [0,0,0,0,0,0];		// Vrt Nos +##
@@ -184,63 +187,85 @@ function loadAll() {
 //=	INIT ALL ===================//==============================================
 function initAll() {
 	//- Ground -----------------------------------------------------------------
-	let cirgeo = new THREE.CircleGeometry(sunsiz,32);
-	let cirmat = new THREE.MeshBasicMaterial({color: 0x04ff04, side: THREE.DoubleSide});
-	let mesh = new THREE.Mesh(cirgeo,cirmat);
-	ground.add(mesh);
-	ground.rotation.order = "YXZ";
-	ground.rotateX(-Math.PI*0.5); // Tilt Level
+	let hzpgeo = new THREE.CircleGeometry(sunsiz,32);
+	let hzpmat = new THREE.MeshBasicMaterial({color: 0x04ff04, side: THREE.DoubleSide});
+	let hzpmsh = new THREE.Mesh(hzpgeo,hzpmat);
+	hrzpln.add(hzpmsh);
+	hrzpln.rotation.order = "YXZ";
+	hrzpln.rotateX(-Math.PI*0.5); // Tilt Level
 	//- Compass ----------------------------------------------------------------
 	let cmpgeo = new THREE.CircleGeometry(sunsiz,24);
 	let cmpmat = new THREE.MeshBasicMaterial({color: "black"});
 		cmpmat.wireframe = true;
-	mesh = new THREE.Mesh(cmpgeo,cmpmat);
-	mesh.position.set(0,0,0.1);
-	ground.add(mesh);
-	
-	//- Horizontal Rotator -----------------------------------------------------
-	//Numbers:	parent,source,digits,color,pos,rot
-//	makeNumber(ground,HNo,3,"black",new THREE.Vector3(0,0,-118),new THREE.Vector3(-90,0,0));
-		
+	let cmpmsh = new THREE.Mesh(cmpgeo,cmpmat);
+	cmpmsh.position.set(0,0,0.1);
+	hrzpln.add(cmpmsh);	
 	//- Center -----------------------------------------------------------------
-	center.rotation.order = "XYZ";
+	ctrrot.rotation.order = "XYZ";
 	//- Sun --------------------------------------------------------------------
 	let sungeo = new THREE.SphereGeometry(sunrad,32,16);
 	let sunmat = new THREE.MeshBasicMaterial({color: "red"});
-	sun = new THREE.Mesh(sungeo,sunmat);
-	center.add(sun);
+	let sunmsh = new THREE.Mesh(sungeo,sunmat);
+	sunobj.add(sunmsh);
+	ctrrot.add(sunobj);
 	// Orbit -------------------------------------------------------------------
-	let positions = [];
-	positions.push(0,0,0);
-	for (let i = 0; i < 360; i++) {positions.push(sunsiz*Math.cos((i+90)*DegRad),sunsiz*Math.sin((i+90)*DegRad),0);}
+	let orbpos = [];
+	orbpos.push(0,0,0);
+	for (let i = 0; i < 360; i++) {orbpos.push(sunsiz*Math.cos((i+90)*DegRad),sunsiz*Math.sin((i+90)*DegRad),0);}
 	let orbgeo = new THREE.BufferGeometry();
-		orbgeo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(positions),3));
+		orbgeo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(orbpos),3));
 		orbgeo.rotateX(-Math.PI*0.5);
 	let orbmat = new THREE.LineBasicMaterial({color: "red"});
-	orbit = new THREE.Line(orbgeo,orbmat);
-	orbit.rotation.order = "YXZ";
-	center.add(orbit);
+	let orbmsh = new THREE.Line(orbgeo,orbmat);
+	orblin.add(orbmsh);
+	orblin.rotation.order = "YXZ";
+	ctrrot.add(orblin);
 	//- Sun Cone ---------------------------------------------------------------
 	sundst = Math.cos(23.44*DegRad);
-	let dskgeo = new THREE.ConeGeometry(sunsiz,sunsiz*sundst,32,1,0);
-	let dskmat = new THREE.MeshBasicMaterial({color: "yellow", side: THREE.DoubleSide, transparent: true, opacity: .5});
-	mesh = new THREE.Mesh(dskgeo,dskmat);
-	cone.add(mesh);
-	cone.rotation.order = "YXZ";
-	center.add(cone);
+	let congeo = new THREE.ConeGeometry(sunsiz,sunsiz*sundst,32,1,0);
+	let conmat = new THREE.MeshBasicMaterial({color: "yellow", side: THREE.DoubleSide, transparent: true, opacity: .5});
+	let conmsh = new THREE.Mesh(congeo,conmat);
+	conobj.add(conmsh);
+	conobj.rotation.order = "YXZ";
+	ctrrot.add(conobj);
 	//- Compute Position and Rotation of Objects -------------------------------
 	MeshComp();
 	//- Sphere -----------------------------------------------------------------
 	let sphgeo = new THREE.SphereGeometry(sunsiz,24,12);
 	let sphmat = new THREE.MeshBasicMaterial({color: "black"});
 		sphmat.wireframe = true;
-	mesh = new THREE.Mesh(sphgeo,sphmat);
-	sphere.add(mesh);
+	let sphmsh = new THREE.Mesh(sphgeo,sphmat);
+	sphere.add(sphmsh);
 	sphere.visible = false;		// Default setting = not visible
 	//- Line -------------------------------------------------------------------
-	line.add(makeVector("blue",new THREE.Vector3(1,1,orbrad)));	// Make Vector Shape
-	line.add(makeArrow("blue",new THREE.Vector3(0,0,-orbrad),-90));
-	line.rotation.order = "YXZ";
+	ptrlin.add(makeVector("blue",new THREE.Vector3(1,1,orbrad)));	// Make Vector Shape
+	ptrlin.add(makeArrow("blue",new THREE.Vector3(0,0,-orbrad),-90));
+	ptrlin.rotation.order = "YXZ";
+	//- Numbers - Azimuth -----------------------------------------------------
+	//Numbers:	parent,source,digits,color,pos,rot
+	makeNumber(hrzrot,HNo,3,"red",new THREE.Vector3(0,0,-180),new THREE.Vector3(-90,0,0));	
+	//- Numbers - Elevation ----------------------------------------------------
+	// Vertical 1/2 Wireframe Disk X 2
+	// Must deal with right handed coordinate system.  Add 90 to rotation.  Reverse x, not z.
+	let vrtrad = 150
+	let vrtpos = [];
+//	vrtpos.push(0,0,0);
+	for (let i = 180; i < 271; i++) {vrtpos.push(0,vrtrad*Math.cos((i+90)*DegRad),vrtrad*Math.sin((i+90)*DegRad));}
+	vrtpos.push(0,0,0);
+//	vrtpos.push(0,0,-100);
+	let vrtgeo = new THREE.BufferGeometry();
+	vrtgeo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(vrtpos),3));
+	let vrtmat = new THREE.LineBasicMaterial({color: "dodgerblue"});
+	let vrtmsh = new THREE.Line(vrtgeo,vrtmat);
+	vrtmsh.position.x = 0.2;
+	vrtpln.add(vrtmsh);
+	vrtmsh = new THREE.Line(vrtgeo,vrtmat);
+	vrtmsh.position.x = -0.2;
+	vrtpln.add(vrtmsh);
+	//Numbers:	parent,source,digits,color,pos,rot
+	makeNumber(ptrlin,VNo,3,"dodgerblue",new THREE.Vector3(0,-5,-180),new THREE.Vector3(0,90,0));
+	hrzrot.add(vrtpln);
+	hrzrot.rotation.order = "YXZ";
 	//- Set Load Flag ----------------------------------------------------------
 	lodFlg = 1;
 }
@@ -264,12 +289,16 @@ function rendAll() {
 		);
 		//- Sun Angles - Derived from Sun Object Position
 		scene.updateMatrixWorld()
-		sun.getWorldPosition(worldPosition);
+		sunobj.getWorldPosition(worldPosition);
 		elevation = Math.asin(worldPosition.y/sunsiz)*RadDeg;
 		azimuth = Mod360(Math.atan2(worldPosition.x,-worldPosition.z)*RadDeg+hemadj);
-		line.rotation.set(elevation*DegRad,-Mod360(180+azimuth)*DegRad,0);
+		ptrlin.rotation.set(elevation*DegRad,-Mod360(180+azimuth)*DegRad,0);
+		hrzrot.rotation.set(0,-Mod360(180+azimuth)*DegRad,0);
 		if (elevation >= 0) scene.background = new THREE.Color("white");
 		if (elevation < 0) scene.background = new THREE.Color("lightgray");
+		//-
+		prntNum3DU(azimuth,HNo);			// Azimuth
+		prntNum2DS(elevation,VNo);			// Elevation
 		//- Display Results
 		dsp_Dec = eardec;
 		dsp_DecNode.nodeValue = dsp_Dec.toFixed(2);
@@ -307,18 +336,18 @@ function MeshComp() {
 	orbrad = sunsiz*sundst;		// Radius of Orbit
 	let sunang = 90-earlat;
 	// Object Positon and Rotation
-	sun.position.set(0,0,-orbrad);
-	orbit.scale.setScalar(sundst);
-	cone.scale.setScalar(sundst);
-	cone.scale.y = sunsiz*sunalt/(sunsiz*Math.cos(23.44*DegRad));
-	cone.position.y = 0.5*sunsiz*sunalt
-	center.position.set(
+	sunobj.position.set(0,0,-orbrad);
+	orblin.scale.setScalar(sundst);
+	conobj.scale.setScalar(sundst);
+	conobj.scale.y = sunsiz*sunalt/(sunsiz*Math.cos(23.44*DegRad));
+	conobj.position.y = 0.5*sunsiz*sunalt
+	ctrrot.position.set(
 		0,
 		-sunsiz*sunalt*Math.cos(sunang*DegRad),
 		-sunsiz*sunalt*Math.sin(sunang*DegRad)
 	);
-	center.rotation.x = sunang*DegRad;
-	center.rotation.y = -daydeg*DegRad;
+	ctrrot.rotation.x = sunang*DegRad;
+	ctrrot.rotation.y = -daydeg*DegRad;
 }
 
 //= VECTORS ====================================================================
@@ -349,14 +378,20 @@ function makeArrow(color,pos,xr) {
 //- Load Labels ----------------------------------------------------------------
 
 function loadLabels() {
+	// Vertical Rotator
 	// Horizontal Rotator
 	let color = new THREE.Color("darkgreen");
 	// Horizontal Plane
 	//Text:	parent,color,text,pos,rot,flp
-	loadTxtLab(ground, color,"N",new THREE.Vector3(0,-grdsiz-60,0),new THREE.Vector3(0,0,180),1);
-	loadTxtLab(ground, color,"E",new THREE.Vector3(-grdsiz-60,0,0),new THREE.Vector3(0,0,90),2);
-	loadTxtLab(ground, color,"S",new THREE.Vector3(0,grdsiz+60,0),new THREE.Vector3(0,0,0),3);
-	loadTxtLab(ground, color,"W",new THREE.Vector3(grdsiz+60,0,0),new THREE.Vector3(0,0,270),4);
+	loadTxtLab(hrzpln, color,"N",new THREE.Vector3(0,-grdsiz-60,0),new THREE.Vector3(0,0,180),1);
+	loadTxtLab(hrzpln, color,"E",new THREE.Vector3(-grdsiz-60,0,0),new THREE.Vector3(0,0,90),2);
+	loadTxtLab(hrzpln, color,"S",new THREE.Vector3(0,grdsiz+60,0),new THREE.Vector3(0,0,0),3);
+	loadTxtLab(hrzpln, color,"W",new THREE.Vector3(grdsiz+60,0,0),new THREE.Vector3(0,0,270),4);
+	// Vertical Plane
+	color = new THREE.Color("dodgerblue");
+	//Text:	parent,color,text,pos,rot
+	loadTxtLab(vrtpln,color,"Elevation",new THREE.Vector3(0,90,0),new THREE.Vector3(0,90,0));
+	loadTxtLab(vrtpln,color,"+90 deg",new THREE.Vector3(0,160,0),new THREE.Vector3(0,90,0));
 }
 
 function loadTxtLab(parent,color,label,pos,rot,flp) {
@@ -414,16 +449,16 @@ function makeNumber(parent,dstnos,len,color,pos,rot) {
 	mesh.rotation.set(rot.x*DegRad,rot.y*DegRad,rot.z*DegRad);	
 	parent.add(mesh);
 	// Numbers
-	pos.x = -len*ChrWid/2;	// use pos
+	pos.x = 3-len*ChrWid/2;	// use pos
 	pos.y = -ChrWid/2;
 	pos.z = 0.2;
 	let material = new THREE.MeshBasicMaterial({color: color});
 	for (let n = 0; n < len; n++) {
-		dstnos[n] = new THREE.Mesh(NumGeo[10], material);
+		dstnos[n] = new THREE.Mesh(NumGeo[10],material);
 		mesh.add(dstnos[n]);
 		dstnos[n].position.copy(pos);
 		dstnos[n].rotation.y = 0;
-		dstnos[n+len] = new THREE.Mesh(NumGeo[10], material);
+		dstnos[n+len] = new THREE.Mesh(NumGeo[10],material);
 		mesh.add(dstnos[n+len]);
 		dstnos[n+len].position.set(-pos.x,pos.y,-pos.z);
 		dstnos[n+len].rotation.y = 180*DegRad;
@@ -434,9 +469,9 @@ function makeNumber(parent,dstnos,len,color,pos,rot) {
 //- Move Numbers ---------------------------------------------------------------
 
 function prntNumber() {
-	ref_.ACV.rotation.x = air_.Rot.x*DegRad;
-	prntNum2DS(air_.Rot.x, ref_.VNo);
-	prntNum3DU(air_.Rot.y, ref_.HNo);			// Heading
+//	ref_.ACV.rotation.x = air_.Rot.x*DegRad;
+//	prntNum2DS(elevation,VNo);
+	prntNum3DU(azimuth,HNo);			// Heading
 }
 
 // Print 2 Digit Signed Number (+XX)
