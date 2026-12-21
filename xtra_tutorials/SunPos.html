@@ -245,16 +245,14 @@ function initAll() {
 	ptrlin.rotation.order = "YXZ";
 	//- Numbers - Azimuth -----------------------------------------------------
 	//Numbers:	parent,source,digits,color,pos,rot
-	makeNumber(hrzrot,HNo,3,"red",new THREE.Vector3(0,0,-180),new THREE.Vector3(-90,0,0));	
+	makeNumber(hrzrot,HNo,6,"red",new THREE.Vector3(0,0,-180),new THREE.Vector3(-90,0,0));	
 	//- Numbers - Elevation ----------------------------------------------------
-	// Vertical 1/2 Wireframe Disk X 2
-	// Must deal with right handed coordinate system.  Add 90 to rotation.  Reverse x, not z.
+	//	Vertical 1/2 Wireframe Disk X 2
+	//	Must deal with right handed coordinate system.  Add 90 to rotation.  Reverse x, not z.
 	let vrtrad = 150
 	let vrtpos = [];
-//	vrtpos.push(0,0,0);
 	for (let i = 180; i < 271; i++) {vrtpos.push(0,vrtrad*Math.cos((i+90)*DegRad),vrtrad*Math.sin((i+90)*DegRad));}
 	vrtpos.push(0,0,0);
-//	vrtpos.push(0,0,-100);
 	let vrtgeo = new THREE.BufferGeometry();
 	vrtgeo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(vrtpos),3));
 	let vrtmat = new THREE.LineBasicMaterial({color: "dodgerblue"});
@@ -265,7 +263,7 @@ function initAll() {
 	vrtmsh.position.x = -0.2;
 	vrtpln.add(vrtmsh);
 	//Numbers:	parent,source,digits,color,pos,rot
-	makeNumber(ptrlin,VNo,3,"dodgerblue",new THREE.Vector3(0,-5,-180),new THREE.Vector3(0,90,0));
+	makeNumber(ptrlin,VNo,6,"dodgerblue",new THREE.Vector3(0,-5,-180),new THREE.Vector3(0,90,0));
 	hrzrot.add(vrtpln);
 	hrzrot.rotation.order = "YXZ";
 	//- Set Load Flag ----------------------------------------------------------
@@ -298,9 +296,10 @@ function rendAll() {
 		hrzrot.rotation.set(0,-Mod360(180+azimuth)*DegRad,0);
 		if (elevation >= 0) scene.background = new THREE.Color("white");
 		if (elevation < 0) scene.background = new THREE.Color("lightgray");
+		ptrlin.visible = true;
+		if (elevation < 0) ptrlin.visible = false;
 		//-
-		prntNum3DU(azimuth,HNo);			// Azimuth
-		prntNum2DS(elevation,VNo);			// Elevation
+		prntNumber();
 		//- Display Results
 		dsp_Dec = eardec;
 		dsp_DecNode.nodeValue = dsp_Dec.toFixed(2);
@@ -427,13 +426,13 @@ function loadNumber() {
 	let text;
 	for (let n = 0; n < 14; n++) {
 		text = NumTxt[n];
-		loadDigits(n, text, NumGeo);
+		loadDigits(n,text,NumGeo);
 	}
 }
 
 function loadDigits(n,text,dest) {
 	fontLoader.load("https://threejs.org/examples/fonts/helvetiker_bold.typeface.json", function (font) {
-		let shape = font.generateShapes(text, ChrWid);
+		let shape = font.generateShapes(text,ChrWid);
 		let geometry = new THREE.ShapeGeometry(shape,2);	
 		geometry.computeBoundingBox();
 		let xMid = -0.5*(geometry.boundingBox.max.x-geometry.boundingBox.min.x);
@@ -471,42 +470,48 @@ function makeNumber(parent,dstnos,len,color,pos,rot) {
 //- Move Numbers ---------------------------------------------------------------
 
 function prntNumber() {
-//	ref_.ACV.rotation.x = air_.Rot.x*DegRad;
-//	prntNum2DS(elevation,VNo);
-	prntNum3DU(azimuth,HNo);			// Heading
+	prntNum5DU(azimuth,HNo);			// Azimuth
+	prntNum5DU(elevation,VNo);			// Elevation
 }
 
-// Print 2 Digit Signed Number (+XX)
-function prntNum2DS(number,dstnos) {
-	let num = Math.round(number);				// whole numbers only
-	let ref = 11;								// plus
-	if (num < 0) ref = 12;						// minus
-	dstnos[0].geometry = NumGeo[ref];
-	dstnos[3].geometry = NumGeo[ref];
-	num = Math.abs(num);
-	let bas = Math.floor(num/10);				// 12 => 1
-	dstnos[1].geometry = NumGeo[bas];
-	dstnos[4].geometry = NumGeo[bas];
-	num = Math.floor(num-10*bas);				// 12 - 10 = 2	
-	dstnos[2].geometry = NumGeo[num];
-	dstnos[5].geometry = NumGeo[num];
-}
-
-// Print 3 Digit Unsigned number (XXX)
-function prntNum3DU(number, dstnos) {
-	let num = Math.round(number);
-	let bas = Math.floor(num/100);				// 123 = 1
-	let ref = bas;
-	if (ref == 0) ref = 10;						// 0 becomes blank
-	dstnos[0].geometry = NumGeo[ref];
-	dstnos[3].geometry = NumGeo[ref];
-	num = Math.floor(num-100*bas);				// 123 - 100 = 23
-	bas = Math.floor(num/10);					// 23 => 2
-	dstnos[1].geometry = NumGeo[bas];
-	dstnos[4].geometry = NumGeo[bas];
-	num = Math.floor(num-10*bas);				// 23 - 20 = 3	
-	dstnos[2].geometry = NumGeo[num];
-	dstnos[5].geometry = NumGeo[num];
+// Print 5 Digit Unigned Number  (XXX.XX)
+function prntNum5DU(number,dstnos) {
+	if (elevation < 0) {
+		for (let n = 0; n < 12; n++) {
+			dstnos[n].geometry = NumGeo[10];
+		}
+	}
+	else {
+		let num = Math.abs(Math.round(number*100));
+		//
+		let bas = Math.floor(num/10000);			// 12345 = 1
+		let ref = bas;
+		if (ref == 0) ref = 10;						// 0 becomes blank
+		dstnos[0].geometry = NumGeo[ref];
+		dstnos[6].geometry = NumGeo[ref];
+		//
+		num = Math.floor(num-10000*bas);			// 12345 - 10000 = 2345
+		bas = Math.floor(num/1000);					// 2345 => 2
+		dstnos[1].geometry = NumGeo[bas];
+		dstnos[7].geometry = NumGeo[bas];
+		//	
+		num = Math.floor(num-1000*bas);				// 2345 - 2000 = 345
+		bas = Math.floor(num/100);					// 345 => 3
+		dstnos[2].geometry = NumGeo[bas];
+		dstnos[8].geometry = NumGeo[bas];
+		// Print "."
+		dstnos[3].geometry = NumGeo[13];
+		dstnos[9].geometry = NumGeo[13];
+		//
+		num = Math.floor(num-100*bas);				// 345 - 300 = 45
+		bas = Math.floor(num/10);					// 45 => 4
+		dstnos[4].geometry = NumGeo[bas];
+		dstnos[10].geometry = NumGeo[bas];
+		//
+		num = Math.floor(num-10*bas);				// 45 - 40 = 5	
+		dstnos[5].geometry = NumGeo[num];
+		dstnos[11].geometry = NumGeo[num];
+	}
 }
 
 //= GEOMETRIC CONVERSIONS ======//==============================================
