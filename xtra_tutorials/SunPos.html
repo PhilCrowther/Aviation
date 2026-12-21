@@ -24,7 +24,6 @@ Special thanks to Christoph Koulen for explaining the mechanics required to comp
 <div id="container">
 	<div class="overlay1">
 		<div>SUN POSITION</div>
-		<div>Northern Hemisphere  - Facing South</div>
 	</div>
 	<div class="overlay2">
 		<div>INPUTS:</div>
@@ -77,7 +76,7 @@ let RadDeg = 180/Math.PI;		// Convert Radians to Degrees
 let	container = document.createElement('div');
 	document.body.appendChild(container);
 let camera = new THREE.PerspectiveCamera(45,window.innerWidth/window.innerHeight,1,100000);
-	camera.position.set(400,160,200);
+	camera.position.set(400,400,200);
 let	scene = new THREE.Scene();
 	scene.background = new THREE.Color("white");
 //- Ambient Light
@@ -245,7 +244,7 @@ function initAll() {
 	ptrlin.rotation.order = "YXZ";
 	//- Numbers - Azimuth -----------------------------------------------------
 	//Numbers:	parent,source,digits,color,pos,rot
-	makeNumber(hrzrot,HNo,6,"red",new THREE.Vector3(0,0,-180),new THREE.Vector3(-90,0,0));	
+	makeNumber(hrzrot,HNo,6,"red",new THREE.Vector3(0,0,-185),new THREE.Vector3(-90,0,0));	
 	//- Numbers - Elevation ----------------------------------------------------
 	//	Vertical 1/2 Wireframe Disk X 2
 	//	Must deal with right handed coordinate system.  Add 90 to rotation.  Reverse x, not z.
@@ -263,7 +262,7 @@ function initAll() {
 	vrtmsh.position.x = -0.2;
 	vrtpln.add(vrtmsh);
 	//Numbers:	parent,source,digits,color,pos,rot
-	makeNumber(ptrlin,VNo,6,"dodgerblue",new THREE.Vector3(0,-5,-180),new THREE.Vector3(0,90,0));
+	makeNumber(ptrlin,VNo,6,"dodgerblue",new THREE.Vector3(0,0,-190),new THREE.Vector3(0,90,0));
 	hrzrot.add(vrtpln);
 	hrzrot.rotation.order = "YXZ";
 	//- Set Load Flag ----------------------------------------------------------
@@ -392,7 +391,7 @@ function loadLabels() {
 	color = new THREE.Color("dodgerblue");
 	//Text:	parent,color,text,pos,rot
 	loadTxtLab(vrtpln,color,"Elevation",new THREE.Vector3(0,90,0),new THREE.Vector3(0,90,0));
-	loadTxtLab(vrtpln,color,"+90 deg",new THREE.Vector3(0,160,0),new THREE.Vector3(0,90,0));
+	loadTxtLab(vrtpln,color,"+90 deg",new THREE.Vector3(0,130,0),new THREE.Vector3(0,90,0));
 }
 
 function loadTxtLab(parent,color,label,pos,rot,flp) {
@@ -585,7 +584,7 @@ function NextLati() {
 //- Prev Latitude
 function PrevLati() {
 	earlat = earlat-5;
-	if (earlat < 0) earlat = 0;
+	if (earlat < -85) earlat = -85;
 	MeshComp();
 }
 
