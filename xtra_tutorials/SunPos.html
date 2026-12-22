@@ -4,7 +4,7 @@
 <!--
 Copyright 2017-26, Phil Crowther <phil@philcrowther.com>
 Licensed under a Creative Commons Attribution-NonCommercial-ShareAlike 3.0 Unported License.
-Version dated 21 Dec 2026
+Version dated 22 Dec 2026
 
 This programs shows and computes the position of the sun using three.js object rotations.
 For now, this only shows results for the Northern Hemisphare.
@@ -13,7 +13,7 @@ Special thanks to Christoph Koulen for explaining the mechanics required to comp
 -->
 
 <head>
-	<title>SunPos</title>
+	<title>SunPos_r188</title>
 	<meta charset="utf-8">
 	<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
 	<link rel="stylesheet" href="https://PhilCrowther.github.io/Aviation/styles/sunpos.css">
@@ -47,10 +47,10 @@ Special thanks to Christoph Koulen for explaining the mechanics required to comp
 <script type="importmap">
 	{
 		"imports": {
-			"three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
-			"three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
-			"three/tsl": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js",
-			"three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+			"three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.webgpu.js",
+			"three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.webgpu.js",
+			"three/tsl": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.tsl.js",
+			"three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
 		}
 	}
 </script>
@@ -392,6 +392,10 @@ function loadLabels() {
 	//Text:	parent,color,text,pos,rot
 	loadTxtLab(vrtpln,color,"Elevation",new THREE.Vector3(0,90,0),new THREE.Vector3(0,90,0));
 	loadTxtLab(vrtpln,color,"+90 deg",new THREE.Vector3(0,130,0),new THREE.Vector3(0,90,0));
+	// Horizontal Plane
+	color = new THREE.Color("red");
+	//Text:	parent,color,text,pos,rot
+	loadTxtLab(hrzrot,color,"Azimuth",new THREE.Vector3(0,0,-200),new THREE.Vector3(-90,0,0));
 }
 
 function loadTxtLab(parent,color,label,pos,rot,flp) {
@@ -463,6 +467,7 @@ function makeNumber(parent,dstnos,len,color,pos,rot) {
 		dstnos[n+len].position.set(-pos.x,pos.y,-pos.z);
 		dstnos[n+len].rotation.y = 180*DegRad;
 		pos.x+=ChrWid;
+		pos.x-=2;
 	}
 }
 
