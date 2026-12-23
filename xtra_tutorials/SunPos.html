@@ -4,7 +4,7 @@
 <!--
 Copyright 2017-26, Phil Crowther <phil@philcrowther.com>
 Licensed under a Creative Commons Attribution-NonCommercial-ShareAlike 3.0 Unported License.
-Version dated 22 Dec 2026
+Version dated 23 Dec 2026
 
 This programs shows and computes the position of the sun using three.js object rotations.
 For now, this only shows results for the Northern Hemisphare.
@@ -123,6 +123,7 @@ let vrtpln = new THREE.Object3D();
 let HNo = [0,0,0,0,0,0];		// Hrz Nos ###
 let VNo = [0,0,0,0,0,0];		// Vrt Nos +##
 //- General --------------------------------------------------------------------
+let sunang = 90-earlat;
 let daydeg,eardeg,eardec;		// Basic Computations
 let sundst,sunalt,orbrad;		// Shape variables
 let elevation, azimuth;			// Results
@@ -307,7 +308,7 @@ function rendAll() {
 		dsp_Mos = earmos;
 		dsp_MosNode.nodeValue = dsp_Mos.toFixed(0);	
 		dsp_Hrs = daytim;
-		dsp_HrsNode.nodeValue = dsp_Hrs.toFixed(0);
+		dsp_HrsNode.nodeValue = dsp_Hrs.toFixed(1);
 		dsp_Ele = elevation;
 		dsp_EleNode.nodeValue = dsp_Ele.toFixed(2);
 		dsp_Azi = azimuth;
@@ -334,7 +335,6 @@ function MeshComp() {
 	sundst = Math.cos(eardec*DegRad);	// radius of sun orbit
 	sunalt = -Math.sin(eardec*DegRad);	// altitude of sun orbit center
 	orbrad = sunsiz*sundst;		// Radius of Orbit
-	let sunang = 90-earlat;
 	// Object Positon and Rotation
 	sunobj.position.set(0,0,-orbrad);
 	orblin.scale.setScalar(sundst);
@@ -467,15 +467,15 @@ function makeNumber(parent,dstnos,len,color,pos,rot) {
 		dstnos[n+len].position.set(-pos.x,pos.y,-pos.z);
 		dstnos[n+len].rotation.y = 180*DegRad;
 		pos.x+=ChrWid;
-		pos.x-=2;
+		pos.x-=2;	// Make characters closer together
 	}
 }
 
-//- Move Numbers ---------------------------------------------------------------
+//- Move Numbers ---------------//----------------------------------------------
 
 function prntNumber() {
-	prntNum5DU(azimuth,HNo);			// Azimuth
-	prntNum5DU(elevation,VNo);			// Elevation
+	prntNum5DU(azimuth,HNo);	// Azimuth
+	prntNum5DU(elevation,VNo);	// Elevation
 }
 
 // Print 5 Digit Unigned Number  (XXX.XX)
@@ -545,7 +545,7 @@ function onDocumentKeyDown(event) {
 
 //- Next Hour
 function NextHour() {
-	daytim++;
+	daytim+=0.1;
 	if (daytim > 24) daytim = 0;
 	BaseComp();
 	MeshComp();
@@ -553,7 +553,7 @@ function NextHour() {
 
 //- Prev Hour
 function PrevHour() {
-	daytim--;
+	daytim-=0.1;
 	if (daytim < 0) daytim = 24;
 	BaseComp();
 	MeshComp();
@@ -581,15 +581,17 @@ function PrevMnth() {
 
 //- Next Latitude
 function NextLati() {
-	earlat = earlat+5;
+	earlat+=1;
 	if (earlat > 85) earlat = 85;
+	sunang = 90-earlat;
 	MeshComp();
 }
 
 //- Prev Latitude
 function PrevLati() {
-	earlat = earlat-5;
+	earlat-=1;
 	if (earlat < -85) earlat = -85;
+	sunang = 90-earlat;
 	MeshComp();
 }
 
