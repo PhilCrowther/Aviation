@@ -1,0 +1,617 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+
+<!--
+Copyright 2017-26, Phil Crowther <phil@philcrowther.com>
+Licensed under a Creative Commons Attribution-NonCommercial-ShareAlike 3.0 Unported License.
+Version dated 22 Dec 2026
+
+This programs shows and computes the position of the sun using three.js object rotations.
+For now, this only shows results for the Northern Hemisphare.
+
+Special thanks to Christoph Koulen for explaining the mechanics required to compute the angle and position of the center of rotation
+-->
+
+<head>
+	<title>SunPos_r188</title>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+	<link rel="stylesheet" href="https://PhilCrowther.github.io/Aviation/styles/sunpos.css">
+</head>
+
+<body oncontextmenu="return false;">
+
+<div id="container">
+	<div class="overlay1">
+		<div>SUN POSITION</div>
+	</div>
+	<div class="overlay2">
+		<div>INPUTS:</div>
+		<div>Hour........: <span id="dsp_Hrs"></span> hour</div>
+		<div>Month.......: <span id="dsp_Mos"></span> ≈ 21st Day</div>
+		<div>Latitude....: <span id="dsp_Lat"></span> deg</div>
+		<div>&nbsp</div>
+		<div>COMPUTATIONS:</div>
+		<div>Declination.: <span id="dsp_Dec"></span> deg</div>
+		<div>Elevation...: <span id="dsp_Ele"></span> deg</div>
+		<div>Azimuth.....: <span id="dsp_Azi"></span> deg</div>
+	</div>
+	<div class="overlay3">
+		<div>Press Z/X Keys to Change Hour</div>
+		<div>Press A/S Keys to Change Months</div>
+		<div>Press Q/W Keys to Change Latitude</div>	
+		<div>Press C to Toggle Sphere</div>		
+	</div>
+</div>
+
+<script type="importmap">
+	{
+		"imports": {
+			"three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.webgpu.js",
+			"three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.webgpu.js",
+			"three/tsl": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.tsl.js",
+			"three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
+		}
+	}
+</script>
+
+<script type="module">
+
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import WebGPU from 'three/addons/capabilities/WebGPU.js';
+import {FontLoader} from "three/addons/loaders/FontLoader.js";
+
+//= VARIABLES -=================//==============================================
+//- Inputs ---------------------------------------------------------------------			
+let earlat = 35;				// Latitude
+let earmos = 12;				// Winter Solstice (0 mos), Equinox (3 and 9 mos), Summer Solstice (6 mos)
+let daytim = 12;				// Time of day (0 to 24, where indicated noon = 12)
+let tmzadj = 0;					// Hours difference between indicated noon and actual noon when sin is directly overhead
+let hemadj = 180;				// 180 for Northern Hemisphere; 0 for Southern Hemisphere (not computed)
+//-	Constants ------------------------------------------------------------------
+let DegRad = Math.PI/180;		// Convert Degrees to Radians
+let RadDeg = 180/Math.PI;		// Convert Radians to Degrees
+//= STANDARD SETUP =============================================================
+let	container = document.createElement('div');
+	document.body.appendChild(container);
+let camera = new THREE.PerspectiveCamera(45,window.innerWidth/window.innerHeight,1,100000);
+	camera.position.set(400,400,200);
+let	scene = new THREE.Scene();
+	scene.background = new THREE.Color("white");
+//- Ambient Light
+let ambLight = new THREE.AmbientLight("white",2);
+	scene.add(ambLight);
+let	renderer = new THREE.WebGPURenderer({antialias: true});
+	renderer.setAnimationLoop(rendAll);
+	renderer.setPixelRatio(window.devicePixelRatio);
+	renderer.setSize(window.innerWidth, window.innerHeight);
+	container.appendChild(renderer.domElement);
+	await renderer.init();		// Allows time for backend to initialize
+	window.addEventListener('resize', onWindowResize);
+	new OrbitControls(camera,renderer.domElement);
+//- Inputs
+	document.addEventListener("keydown", onDocumentKeyDown, false);
+	window.addEventListener("resize", onWindowResize, false);
+// 	Loading Manager
+let loadingManager = new THREE.LoadingManager();
+let RESOURCES_LOADED = false;
+	loadingManager.onLoad = function(){
+		console.log("loaded all resources");
+		RESOURCES_LOADED = true;
+		initAll();
+	};
+let fontLoader = new FontLoader(loadingManager);
+//= VARIABLES ==================//==============================================
+//-	Shapes --------------------------------------------------------------------
+let hrzpln = new THREE.Object3D();
+let ctrrot = [];
+let sunobj = [];
+let orblin = [];
+let conobj = new THREE.Object3D();
+let sphere = new THREE.Object3D();
+let ptrlin = [];
+let hrzrot = new THREE.Object3D();
+let vrtpln = new THREE.Object3D();
+//- Add Primary Objects to Scene
+	scene.add(hrzpln);			// Stationary, Centered at 0,0,0
+	scene.add(sphere);			// Stationary, Centered at 0,0,0
+	scene.add(hrzrot);			// Rotating Y, Centered at 0,0,0
+//- Rotation Order
+let HNo = [0,0,0,0,0,0];		// Hrz Nos ###
+let VNo = [0,0,0,0,0,0];		// Vrt Nos +##
+//- General --------------------------------------------------------------------
+let sunang = 90-earlat;
+let daydeg,eardeg,eardec;		// Basic Computations
+let sundst,sunalt,orbrad;		// Shape variables
+let elevation, azimuth;			// Results
+let lodFlg = 0;
+//-	Display Variables ----------------------------------------------------------
+let	grdsiz = 100;				// Basic Size of Ground Circle
+let sunsiz = 150;				// Basic Size of Sun Circle
+let sunrad = 5;					// Radius of the Sun
+//- Basic Computations ---------------------------------------------------------
+	BaseComp();
+//-	Comps ----------------------------------------------------------------------
+let worldPosition = new THREE.Vector3(0,0,0);
+//- Text
+let ChrWid = 12;				// Width of each character
+let NumTxt = ["0","1","2","3","4","5","6","7","8","9"," ","+","-","."];
+let NumG_0,NumG_1,NumG_2,NumG_3,NumG_4,NumG_5,NumG_6,NumG_7,NumG_8,NumG_9,NumG_b,NumG_p,NumG_m,NumG_d;
+let NumGeo = [NumG_0,NumG_1,NumG_2,NumG_3,NumG_4,NumG_5,NumG_6,NumG_7,NumG_8,NumG_9,NumG_b,NumG_p,NumG_m,NumG_d];
+//= HTML OVERLAY TEXT ==========//===============================================
+let dsp_DecElement = document.getElementById("dsp_Dec"); // Declination
+let dsp_DecNode = document.createTextNode("");
+	dsp_DecElement.appendChild(dsp_DecNode);
+let dsp_LatElement = document.getElementById("dsp_Lat"); // Latitude
+let dsp_LatNode = document.createTextNode("");
+	dsp_LatElement.appendChild(dsp_LatNode);
+let dsp_MosElement = document.getElementById("dsp_Mos"); // Months (1 to 12)
+let dsp_MosNode = document.createTextNode("");
+	dsp_MosElement.appendChild(dsp_MosNode);
+let dsp_HrsElement = document.getElementById("dsp_Hrs"); // Hour (0 to 24)
+let dsp_HrsNode = document.createTextNode("");
+	dsp_HrsElement.appendChild(dsp_HrsNode);
+let dsp_EleElement = document.getElementById("dsp_Ele"); // Elevation
+let dsp_EleNode = document.createTextNode("");
+	dsp_EleElement.appendChild(dsp_EleNode);
+let dsp_AziElement = document.getElementById("dsp_Azi"); // Azimuth
+let dsp_AziNode = document.createTextNode("");
+	dsp_AziElement.appendChild(dsp_AziNode);
+let dsp_Dec,dsp_Lat,dsp_Mos,dsp_Hrs,dsp_Ele, dsp_Azi;
+//= KEYS =======================//==============================================
+let key_ = {
+		NextHour: 90,			// Z
+		PrevHour: 88,			// X
+		NextMnth: 65,			// A
+		PrevMnth: 83,			// S
+		NextLati: 81,			// Q
+		PrevLati: 87,			// W
+		ToglSphr: 67,			// C
+	}
+
+/*******************************************************************************
+*
+*	1. MAIN PROGRAM
+*
+*******************************************************************************/
+
+	loadAll();
+
+//=	LOAD ALL ===================//==============================================
+function loadAll() {
+	loadLabels();
+	loadNumber();
+}
+
+//=	INIT ALL ===================//==============================================
+function initAll() {
+	//- Ground -----------------------------------------------------------------
+	let hzpgeo = new THREE.CircleGeometry(sunsiz,32);
+	let hzpmat = new THREE.MeshBasicMaterial({color: 0x04ff04, side: THREE.DoubleSide});
+	let hzpmsh = new THREE.Mesh(hzpgeo,hzpmat);
+	hrzpln.add(hzpmsh);
+	hrzpln.rotation.order = "YXZ";
+	hrzpln.rotateX(-Math.PI*0.5); // Tilt Level
+	//- Compass ----------------------------------------------------------------
+	let cmpgeo = new THREE.CircleGeometry(sunsiz,24);
+	let cmpmat = new THREE.MeshBasicMaterial({color: "black"});
+		cmpmat.wireframe = true;
+	let cmpmsh = new THREE.Mesh(cmpgeo,cmpmat);
+	cmpmsh.position.set(0,0,0.1);
+	hrzpln.add(cmpmsh);	
+	//- Sphere -----------------------------------------------------------------
+	let sphgeo = new THREE.SphereGeometry(sunsiz,24,12);
+	let sphmat = new THREE.MeshBasicMaterial({color: "black"});
+		sphmat.wireframe = true;
+	let sphmsh = new THREE.Mesh(sphgeo,sphmat);
+	sphere.add(sphmsh);
+	sphere.visible = false;		// Default setting = not visible
+	//- For All Months
+	for (let n = 0; n < 12; n++) {
+		let color1 = "coral";
+		let color2 = "lightblue";
+		if (n == earmos) {
+			color1 = "red";
+			color2 = "blue";
+		}
+		makeCtrRot(n);
+		makeSunObj(color1,n);
+		makeOrbLin(color1,n);
+		makePtrLin(color2,n);
+		BaseComp(n);
+		MeshComp(n);
+	}
+	//- Set Load Flag ----------------------------------------------------------
+	lodFlg = 1;
+}
+
+//- Make Center ----------------------------------------------------------------
+function makeCtrRot(n) {
+	ctrrot[n] = new THREE.Object3D();
+	ctrrot[n].rotation.order = "XYZ";
+	scene.add(ctrrot[n]);
+}
+
+//- Make Sun -------------------------------------------------------------------
+function makeSunObj(color,n) {
+	sunobj[n] = new THREE.Object3D();
+	let sungeo = new THREE.SphereGeometry(sunrad,32,16);
+	let sunmat = new THREE.MeshBasicMaterial({color: color});
+	let sunmsh = new THREE.Mesh(sungeo,sunmat);
+	sunobj[n].add(sunmsh);
+	ctrrot[n].add(sunobj[n]);
+}
+
+//- Make Orbit -----------------------------------------------------------------
+function makeOrbLin(color,n) {
+	orblin[n] = new THREE.Object3D();
+	let orbpos = [];
+	orbpos.push(0,0,0);
+	for (let i = 0; i < 360; i++) {orbpos.push(sunsiz*Math.cos((i+90)*DegRad),sunsiz*Math.sin((i+90)*DegRad),0);}
+	let orbgeo = new THREE.BufferGeometry();
+		orbgeo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(orbpos),3));
+		orbgeo.rotateX(-Math.PI*0.5);
+	let orbmat = new THREE.LineBasicMaterial({color: color});
+	let orbmsh = new THREE.Line(orbgeo,orbmat);
+	orblin[n].add(orbmsh);
+	orblin[n].rotation.order = "YXZ";
+	ctrrot[n].add(orblin[n]);
+}
+
+//- Make Pointer ---------------------------------------------------------------
+function makePtrLin(color,n) {
+	ptrlin[n] = new THREE.Object3D();
+	//- Line -------------------------------------------------------------------
+	ptrlin[n].add(makeVector(color,new THREE.Vector3(1,1,orbrad)));	// Make Vector Shape
+	ptrlin[n].add(makeArrow(color,new THREE.Vector3(0,0,-orbrad),-90));
+	ptrlin[n].rotation.order = "YXZ";
+	scene.add(ptrlin[n]);			// Stationary, Centered at 0,0,0
+}
+
+//=	RENDALL ====================//==============================================
+function rendAll() {
+	if (lodFlg) {
+		//- Sun Angles - Standard Formulas (displayed in console)
+		// Elevation
+		let a1 = Math.cos(daydeg*DegRad)*Math.cos(earlat*DegRad)*Math.cos(eardec*DegRad);
+		let a2 = Math.sin(earlat*DegRad)*Math.sin(eardec*DegRad);
+		elevation = Math.asin(a1+a2)*RadDeg;
+		// Azimuth
+		let x = Math.sin(daydeg*DegRad);
+		let y = Math.cos(daydeg*DegRad)*Math.sin(earlat*DegRad)-Math.cos(earlat*DegRad)*Math.tan(eardec*DegRad);
+		azimuth = Mod360(Math.atan2(x,y)*RadDeg+hemadj);
+		// Print to Console
+		console.log(
+			Math.round(elevation*100)/100,
+			Math.round(azimuth*100)/100
+		);
+		//- Sun Angles - Derived from Sun Object Position
+//		scene.updateMatrixWorld()
+//		sunobj[earmos].getWorldPosition(worldPosition);
+//		elevation = Math.asin(worldPosition.y/sunsiz)*RadDeg;
+//		azimuth = Mod360(Math.atan2(worldPosition.x,-worldPosition.z)*RadDeg+hemadj);
+//		ptrlin[earmos].rotation.set(elevation*DegRad,-Mod360(180+azimuth)*DegRad,0);
+//		hrzrot.rotation.set(0,-Mod360(180+azimuth)*DegRad,0);
+//		if (elevation >= 0) scene.background = new THREE.Color("white");
+//		if (elevation < 0) scene.background = new THREE.Color("lightgray");
+//		ptrlin.visible = true;
+//		if (elevation < 0) ptrlin.visible = false;
+		//-
+//		prntNumber();
+		//- Display Results
+		dsp_Dec = eardec;
+		dsp_DecNode.nodeValue = dsp_Dec.toFixed(2);
+		dsp_Lat = earlat;
+		dsp_LatNode.nodeValue = dsp_Lat.toFixed(2);
+		dsp_Mos = earmos;
+		dsp_MosNode.nodeValue = dsp_Mos.toFixed(0);	
+		dsp_Hrs = daytim;
+		dsp_HrsNode.nodeValue = dsp_Hrs.toFixed(0);
+		dsp_Ele = elevation;
+		dsp_EleNode.nodeValue = dsp_Ele.toFixed(2);
+		dsp_Azi = azimuth;
+		dsp_AziNode.nodeValue = dsp_Azi.toFixed(2);
+	}
+	renderer.render(scene, camera);
+}
+
+//= COMPUTATIONS ===============//==============================================
+
+//- Basic Computations ---------------------------------------------------------
+
+function BaseComp(m) {			// m = earmos
+	daydeg = Mod360((daytim+tmzadj)*15+180); // Degrees
+	eardeg = 360*m/12;
+	if (m == 12) eardeg = 0;
+	eardec = -23.44 * Math.cos(eardeg*DegRad); // Declination Angle (-23.44 to 23.44)
+}
+
+//- Object Computations --------------------------------------------------------
+
+function MeshComp(n) {			// n = object reference
+	// Object Computations
+	sundst = Math.cos(eardec*DegRad);	// radius of sun orbit
+	sunalt = -Math.sin(eardec*DegRad);	// altitude of sun orbit center
+	orbrad = sunsiz*sundst;		// Radius of Orbit
+//	let sunang = 90-earlat;
+	// Object Positon and Rotation
+	sunobj[n].position.set(0,0,-orbrad);
+	orblin[n].scale.setScalar(sundst);
+	conobj.scale.setScalar(sundst);
+	conobj.scale.y = sunsiz*sunalt/(sunsiz*Math.cos(23.44*DegRad));
+	conobj.position.y = 0.5*sunsiz*sunalt
+	ctrrot[n].position.set(
+		0,
+		-sunsiz*sunalt*Math.cos(sunang*DegRad),
+		-sunsiz*sunalt*Math.sin(sunang*DegRad)
+	);
+	ctrrot[n].rotation.x = sunang*DegRad;
+	ctrrot[n].rotation.y = -daydeg*DegRad;
+}
+
+//= VECTORS ====================================================================
+
+//- Make Vectors ---------------------------------------------------------------
+
+function makeVector(color,siz) {
+	let geometry = new THREE.BoxGeometry(siz.x,siz.y,siz.z); 
+	let material = new THREE.MeshBasicMaterial({color: color}); 
+	let mesh = new THREE.Mesh(geometry, material);
+	mesh.position.z = -siz.z/2;	// Offset vector
+	return mesh;
+}
+
+//- Make Arrows ----------------------------------------------------------------
+
+function makeArrow(color,pos,xr) {
+	let geometry = new THREE.ConeGeometry(3,4.5,6); 
+	let material = new THREE.MeshBasicMaterial({color: color});
+	let mesh = new THREE.Mesh(geometry, material);
+	mesh.position.copy(pos);
+	mesh.rotation.set(xr*DegRad,45*DegRad,0);
+	return mesh;
+}
+
+//= LABELS =====================================================================
+
+//- Load Labels ----------------------------------------------------------------
+
+function loadLabels() {
+	// Vertical Rotator
+	// Horizontal Rotator
+	let color = new THREE.Color("darkgreen");
+	// Horizontal Plane
+	//Text:	parent,color,text,pos,rot,flp
+	loadTxtLab(hrzpln, color,"N",new THREE.Vector3(0,-grdsiz-60,0),new THREE.Vector3(0,0,180),1);
+	loadTxtLab(hrzpln, color,"E",new THREE.Vector3(-grdsiz-60,0,0),new THREE.Vector3(0,0,90),2);
+	loadTxtLab(hrzpln, color,"S",new THREE.Vector3(0,grdsiz+60,0),new THREE.Vector3(0,0,0),3);
+	loadTxtLab(hrzpln, color,"W",new THREE.Vector3(grdsiz+60,0,0),new THREE.Vector3(0,0,270),4);
+	// Vertical Plane
+	color = new THREE.Color("dodgerblue");
+	//Text:	parent,color,text,pos,rot
+	loadTxtLab(vrtpln,color,"Elevation",new THREE.Vector3(0,90,0),new THREE.Vector3(0,90,0));
+	loadTxtLab(vrtpln,color,"+90 deg",new THREE.Vector3(0,130,0),new THREE.Vector3(0,90,0));
+	// Horizontal Plane
+	color = new THREE.Color("red");
+	//Text:	parent,color,text,pos,rot
+	loadTxtLab(hrzrot,color,"Azimuth",new THREE.Vector3(0,0,-200),new THREE.Vector3(-90,0,0));
+}
+
+function loadTxtLab(parent,color,label,pos,rot,flp) {
+	fontLoader.load("https://threejs.org/examples/fonts/helvetiker_bold.typeface.json", function (font) {
+		let material = new THREE.MeshBasicMaterial({color: color});
+		let shape = font.generateShapes(label, ChrWid);
+		let geometry = new THREE.ShapeGeometry(shape,2);	
+		geometry.computeBoundingBox();
+		let xMid = -0.5*(geometry.boundingBox.max.x-geometry.boundingBox.min.x);
+		geometry.translate(xMid,0,0);
+		let meshA = new THREE.Mesh(geometry,material);
+		meshA.position.copy(pos);
+		meshA.rotation.set(rot.x*DegRad,rot.y*DegRad,rot.z*DegRad);
+		parent.add(meshA);
+		let meshB = meshA.clone();
+		meshB.rotation.y = meshB.rotation.y + 180*DegRad;
+		if (flp) {	// used for compass heading only
+			meshB.rotation.z = meshB.rotation.z + 180*DegRad;
+			if (flp == 1) meshB.position.y = meshB.position.y - 12;
+			if (flp == 3) meshB.position.y = meshB.position.y + 12;
+		}
+		parent.add(meshB);
+	});
+}
+
+//= NUMBERS ====================================================================
+
+//- Load Numbers ---------------------------------------------------------------
+
+function loadNumber() {
+	let text;
+	for (let n = 0; n < 14; n++) {
+		text = NumTxt[n];
+		loadDigits(n,text,NumGeo);
+	}
+}
+
+function loadDigits(n,text,dest) {
+	fontLoader.load("https://threejs.org/examples/fonts/helvetiker_bold.typeface.json", function (font) {
+		let shape = font.generateShapes(text,ChrWid);
+		let geometry = new THREE.ShapeGeometry(shape,2);	
+		geometry.computeBoundingBox();
+		let xMid = -0.5*(geometry.boundingBox.max.x-geometry.boundingBox.min.x);
+		geometry.translate(xMid,0,0);
+		dest[n] = geometry;
+	});
+}
+
+//- Make Numbers ---------------------------------------------------------------
+
+function makeNumber(parent,dstnos,len,color,pos,rot) {
+	// Make Ctr
+	let mesh = new THREE.Object3D();
+	mesh.position.copy(pos);
+	mesh.rotation.set(rot.x*DegRad,rot.y*DegRad,rot.z*DegRad);	
+	parent.add(mesh);
+	// Numbers
+	pos.x = 3-len*ChrWid/2;	// use pos
+	pos.y = -ChrWid/2;
+	pos.z = 0.2;
+	let material = new THREE.MeshBasicMaterial({color: color});
+	for (let n = 0; n < len; n++) {
+		dstnos[n] = new THREE.Mesh(NumGeo[10],material);
+		mesh.add(dstnos[n]);
+		dstnos[n].position.copy(pos);
+		dstnos[n].rotation.y = 0;
+		dstnos[n+len] = new THREE.Mesh(NumGeo[10],material);
+		mesh.add(dstnos[n+len]);
+		dstnos[n+len].position.set(-pos.x,pos.y,-pos.z);
+		dstnos[n+len].rotation.y = 180*DegRad;
+		pos.x+=ChrWid;
+		pos.x-=2;
+	}
+}
+
+//- Move Numbers ---------------------------------------------------------------
+
+function prntNumber() {
+	prntNum5DU(azimuth,HNo);			// Azimuth
+	prntNum5DU(elevation,VNo);			// Elevation
+}
+
+// Print 5 Digit Unigned Number  (XXX.XX)
+function prntNum5DU(number,dstnos) {
+	if (elevation < 0) {
+		for (let n = 0; n < 12; n++) {
+			dstnos[n].geometry = NumGeo[10];
+		}
+	}
+	else {
+		let num = Math.abs(Math.round(number*100));
+		//
+		let bas = Math.floor(num/10000);			// 12345 = 1
+		let ref = bas;
+		if (ref == 0) ref = 10;						// 0 becomes blank
+		dstnos[0].geometry = NumGeo[ref];
+		dstnos[6].geometry = NumGeo[ref];
+		//
+		num = Math.floor(num-10000*bas);			// 12345 - 10000 = 2345
+		bas = Math.floor(num/1000);					// 2345 => 2
+		dstnos[1].geometry = NumGeo[bas];
+		dstnos[7].geometry = NumGeo[bas];
+		//	
+		num = Math.floor(num-1000*bas);				// 2345 - 2000 = 345
+		bas = Math.floor(num/100);					// 345 => 3
+		dstnos[2].geometry = NumGeo[bas];
+		dstnos[8].geometry = NumGeo[bas];
+		// Print "."
+		dstnos[3].geometry = NumGeo[13];
+		dstnos[9].geometry = NumGeo[13];
+		//
+		num = Math.floor(num-100*bas);				// 345 - 300 = 45
+		bas = Math.floor(num/10);					// 45 => 4
+		dstnos[4].geometry = NumGeo[bas];
+		dstnos[10].geometry = NumGeo[bas];
+		//
+		num = Math.floor(num-10*bas);				// 45 - 40 = 5	
+		dstnos[5].geometry = NumGeo[num];
+		dstnos[11].geometry = NumGeo[num];
+	}
+}
+
+//= GEOMETRIC CONVERSIONS ======//==============================================
+
+//  Converts degrees to 360
+function Mod360(deg) {
+	while (deg < 0) deg = deg+360; // Make deg a positive number
+	deg = deg % 360;			// Compute remainder of any number divided by 360
+return deg;}
+
+//- KEYBOARD ===================//==============================================
+
+//- Keyboard (Down) ------------------------------------------------------------
+function onDocumentKeyDown(event) {
+	let keyCode = event.which;
+	// Basic
+	if (event.keyCode == key_.NextHour) NextHour();	// Next Hour
+	if (event.keyCode == key_.PrevHour) PrevHour();	// Last Hour
+	if (event.keyCode == key_.NextMnth) NextMnth();	// Next Month
+	if (event.keyCode == key_.PrevMnth) PrevMnth();	// Last Month
+	if (event.keyCode == key_.NextLati) NextLati();	// Next Latitude
+	if (event.keyCode == key_.PrevLati) PrevLati();	// Last Latitude
+	if (event.keyCode == key_.ToglSphr) ToglSphr();	// Togle Sphere On/Off
+}
+
+//- Hour Computation -----------------------------------------------------------
+
+//- Next Hour
+function NextHour() {
+	daytim++;
+	if (daytim > 24) daytim = 0;
+	BaseComp();
+	MeshComp();
+}
+
+//- Prev Hour
+function PrevHour() {
+	daytim--;
+	if (daytim < 0) daytim = 24;
+	BaseComp();
+	MeshComp();
+}
+
+//- Month Computations ---------------------------------------------------------
+
+//- Next Month
+function NextMnth() {
+	earmos++;
+	if (earmos > 12) earmos = 1;
+	BaseComp();
+	MeshComp();
+}
+
+//- Prev Month
+function PrevMnth() {
+	earmos--;
+	if (earmos < 1) earmos = 12;
+	BaseComp();
+	MeshComp();
+}
+
+//- Latitude Computations ------------------------------------------------------
+
+//- Next Latitude
+function NextLati() {
+	earlat = earlat+5;
+	if (earlat > 85) earlat = 85;
+	sunang = 90-earlat;
+	MeshComp();
+}
+
+//- Prev Latitude
+function PrevLati() {
+	earlat = earlat-5;
+	if (earlat < -85) earlat = -85;
+	sunang = 90-earlat;
+	MeshComp();
+}
+
+//- Sphere --------------------------------------------------------------------
+
+//- Toggle Sphere
+function ToglSphr() {
+	if (sphere.visible == false) sphere.visible = true;
+	else if (sphere.visible == true) sphere.visible = false;
+}
+
+//= RESIZE =====================================================================
+function onWindowResize() {
+	const width = window.innerWidth;
+	const height = window.innerHeight;
+	camera.aspect = width/height;
+	camera.updateProjectionMatrix();
+	renderer.setSize(width, height);
+}
+
+</script>
+</body>
+</html>
