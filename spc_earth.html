@@ -4,7 +4,8 @@
 <!--
 Copyright 2017-26, Phil Crowther <phil@philcrowther.com>
 Licensed under a Creative Commons Attribution-NonCommercial-ShareAlike 3.0 Unported License.
-Version dated 4 Dec 2026
+Version dated 22 Dec 2026
+
 This program demonstrates:
 * The basics of astronomy - the motion of the earth and moon in relation to the sun and the stars
 * Shows how to arrange create and arrange orbits
@@ -21,7 +22,7 @@ This program demonstrates:
 <body oncontextmenu="return false;">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=0">
 
-<input type="range" min="0" max="365" value="365" step="1" id="slider" orient="vertical" style="position:absolute;">
+<input type="range" id="slider" min="0" max="365" value="365" step="1">
 
 <script src="https://PhilCrowther.github.io/Aviation/data/earth.txt"></script>
 
@@ -42,10 +43,10 @@ This program demonstrates:
 <script type="importmap">
 	{
 		"imports": {
-			"three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
-			"three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
-			"three/tsl": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js",
-			"three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+			"three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.webgpu.js",
+			"three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.webgpu.js",
+			"three/tsl": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.tsl.js",
+			"three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
 		}
 	}
 </script>
