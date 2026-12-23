@@ -62,7 +62,8 @@ canvas {
 
 /* Slider - Right Side */
 #slider{
-	-webkit-appearance: slider-vertical; /* WebKit */
+	writing-mode: vertical-lr;
+	direction: rtl; /* Puts max value at the top, min at the bottom */
 	position: absolute;
 	top: 15%;
 	left: 85%;
