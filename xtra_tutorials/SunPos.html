@@ -4,12 +4,13 @@
 <!--
 Copyright 2017-26, Phil Crowther <phil@philcrowther.com>
 Licensed under a Creative Commons Attribution-NonCommercial-ShareAlike 3.0 Unported License.
-Version dated 23 Dec 2026
+Version dated 25 Dec 2026
 
 This programs shows and computes the position of the sun using three.js object rotations.
 For now, this only shows results for the Northern Hemisphare.
 
 Special thanks to Christoph Koulen for explaining the mechanics required to compute the angle and position of the center of rotation
+and otherwise guiding and encouraging me through this project
 -->
 
 <head>
@@ -27,9 +28,9 @@ Special thanks to Christoph Koulen for explaining the mechanics required to comp
 	</div>
 	<div class="overlay2">
 		<div>INPUTS:</div>
-		<div>Hour........: <span id="dsp_Hrs"></span> hour</div>
-		<div>Month.......: <span id="dsp_Mos"></span> ≈ 21st Day</div>
 		<div>Latitude....: <span id="dsp_Lat"></span> deg</div>
+		<div>Date........: <span id="dsp_Yrs"></span>-<span id="dsp_Mos"></span>-<span id="dsp_Day"></span></div>
+		<div>Hour........: <span id="dsp_Hrs"></span> hour</div>
 		<div>&nbsp</div>
 		<div>COMPUTATIONS:</div>
 		<div>Declination.: <span id="dsp_Dec"></span> deg</div>
@@ -37,9 +38,9 @@ Special thanks to Christoph Koulen for explaining the mechanics required to comp
 		<div>Azimuth.....: <span id="dsp_Azi"></span> deg</div>
 	</div>
 	<div class="overlay3">
+		<div>Press Q/W Keys to Change Latitude</div>
+		<div>Press A/S Keys to Change Date</div>
 		<div>Press Z/X Keys to Change Hour</div>
-		<div>Press A/S Keys to Change Months</div>
-		<div>Press Q/W Keys to Change Latitude</div>	
 		<div>Press C to Toggle Sphere</div>		
 	</div>
 </div>
@@ -63,12 +64,17 @@ import WebGPU from 'three/addons/capabilities/WebGPU.js';
 import {FontLoader} from "three/addons/loaders/FontLoader.js";
 
 //= VARIABLES -=================//==============================================
-//- Inputs ---------------------------------------------------------------------			
+//- Inputs ---------------------------------------------------------------------
+let y2kday = new Date('2000-01-01');
+let begday = new Date('2026-01-01');
+let nowday = new Date('2026-12-21');
+//-
+let year2k = 26;				// Years after 2000;		
 let earlat = 35;				// Latitude
 let earmos = 12;				// Winter Solstice (0 mos), Equinox (3 and 9 mos), Summer Solstice (6 mos)
 let daytim = 12;				// Time of day (0 to 24, where indicated noon = 12)
 let tmzadj = 0;					// Hours difference between indicated noon and actual noon when sin is directly overhead
-let hemadj = 180;				// 180 for Northern Hemisphere; 0 for Southern Hemisphere (not computed)
+let hemadj = 180;				// 180 for Northern Hemisphere;
 //-	Constants ------------------------------------------------------------------
 let DegRad = Math.PI/180;		// Convert Degrees to Radians
 let RadDeg = 180/Math.PI;		// Convert Radians to Degrees
@@ -103,7 +109,7 @@ let RESOURCES_LOADED = false;
 	};
 let fontLoader = new FontLoader(loadingManager);
 //= VARIABLES ==================//==============================================
-//-	Shapes --------------------------------------------------------------------
+//-	Shapes ---------------------------------------------------------------------
 let hrzpln = new THREE.Object3D();
 let ctrrot = new THREE.Object3D();
 let sunobj = new THREE.Object3D();
@@ -127,6 +133,11 @@ let sunang = 90-earlat;
 let daydeg,eardeg,eardec;		// Basic Computations
 let sundst,sunalt,orbrad;		// Shape variables
 let elevation, azimuth;			// Results
+//- EoT Adjustment -------------------------------------------------------------
+let mspday = 86400000;			// Milleseconds per day
+let dofyrs,days2k;				// Days in this year;Total days since 2000
+let EoTrad,EoTmin,EoTdeg;
+//
 let lodFlg = 0;
 //-	Display Variables ----------------------------------------------------------
 let	grdsiz = 100;				// Basic Size of Ground Circle
@@ -142,25 +153,31 @@ let NumTxt = ["0","1","2","3","4","5","6","7","8","9"," ","+","-","."];
 let NumG_0,NumG_1,NumG_2,NumG_3,NumG_4,NumG_5,NumG_6,NumG_7,NumG_8,NumG_9,NumG_b,NumG_p,NumG_m,NumG_d;
 let NumGeo = [NumG_0,NumG_1,NumG_2,NumG_3,NumG_4,NumG_5,NumG_6,NumG_7,NumG_8,NumG_9,NumG_b,NumG_p,NumG_m,NumG_d];
 //= HTML OVERLAY TEXT ==========//===============================================
-let dsp_DecElement = document.getElementById("dsp_Dec"); // Declination
-let dsp_DecNode = document.createTextNode("");
-	dsp_DecElement.appendChild(dsp_DecNode);
 let dsp_LatElement = document.getElementById("dsp_Lat"); // Latitude
 let dsp_LatNode = document.createTextNode("");
 	dsp_LatElement.appendChild(dsp_LatNode);
+let dsp_YrsElement = document.getElementById("dsp_Yrs"); // Years
+let dsp_YrsNode = document.createTextNode("");
+	dsp_YrsElement.appendChild(dsp_YrsNode);
 let dsp_MosElement = document.getElementById("dsp_Mos"); // Months (1 to 12)
 let dsp_MosNode = document.createTextNode("");
 	dsp_MosElement.appendChild(dsp_MosNode);
+let dsp_DayElement = document.getElementById("dsp_Day"); // Days
+let dsp_DayNode = document.createTextNode("");
+	dsp_DayElement.appendChild(dsp_DayNode);
 let dsp_HrsElement = document.getElementById("dsp_Hrs"); // Hour (0 to 24)
 let dsp_HrsNode = document.createTextNode("");
 	dsp_HrsElement.appendChild(dsp_HrsNode);
+let dsp_DecElement = document.getElementById("dsp_Dec"); // Declination
+let dsp_DecNode = document.createTextNode("");
+	dsp_DecElement.appendChild(dsp_DecNode);
 let dsp_EleElement = document.getElementById("dsp_Ele"); // Elevation
 let dsp_EleNode = document.createTextNode("");
 	dsp_EleElement.appendChild(dsp_EleNode);
 let dsp_AziElement = document.getElementById("dsp_Azi"); // Azimuth
 let dsp_AziNode = document.createTextNode("");
 	dsp_AziElement.appendChild(dsp_AziNode);
-let dsp_Dec,dsp_Lat,dsp_Mos,dsp_Hrs,dsp_Ele, dsp_Azi;
+let dsp_Lat,dsp_Yrs,dsp_Mos,dsp_Day,dsp_Hrs,dsp_Dec,dsp_Ele, dsp_Azi;
 //= KEYS =======================//==============================================
 let key_ = {
 		NextHour: 90,			// Z
@@ -213,7 +230,7 @@ function initAll() {
 	// Orbit -------------------------------------------------------------------
 	let orbpos = [];
 	orbpos.push(0,0,0);
-	for (let i = 0; i < 360; i++) {orbpos.push(sunsiz*Math.cos((i+90)*DegRad),sunsiz*Math.sin((i+90)*DegRad),0);}
+	for (let i = 1; i < 360; i++) {orbpos.push(sunsiz*Math.cos((i+90)*DegRad),sunsiz*Math.sin((i+90)*DegRad),0);}
 	let orbgeo = new THREE.BufferGeometry();
 		orbgeo.setAttribute("position",new THREE.BufferAttribute(new Float32Array(orbpos),3));
 		orbgeo.rotateX(-Math.PI*0.5);
@@ -283,10 +300,10 @@ function rendAll() {
 		let y = Math.cos(daydeg*DegRad)*Math.sin(earlat*DegRad)-Math.cos(earlat*DegRad)*Math.tan(eardec*DegRad);
 		azimuth = Mod360(Math.atan2(x,y)*RadDeg+hemadj);
 		// Print to Console
-		console.log(
-			Math.round(elevation*100)/100,
-			Math.round(azimuth*100)/100
-		);
+//		console.log(
+//			Math.round(elevation*100)/100,
+//			Math.round(azimuth*100)/100
+//		);
 		//- Sun Angles - Derived from Sun Object Position
 		scene.updateMatrixWorld()
 		sunobj.getWorldPosition(worldPosition);
@@ -301,14 +318,18 @@ function rendAll() {
 		//-
 		prntNumber();
 		//- Display Results
-		dsp_Dec = eardec;
-		dsp_DecNode.nodeValue = dsp_Dec.toFixed(2);
 		dsp_Lat = earlat;
 		dsp_LatNode.nodeValue = dsp_Lat.toFixed(2);
-		dsp_Mos = earmos;
-		dsp_MosNode.nodeValue = dsp_Mos.toFixed(0);	
+		dsp_Yrs = nowday.getFullYear();
+		dsp_YrsNode.nodeValue = dsp_Yrs.toFixed(0);
+		dsp_Mos = nowday.getMonth() + 1;
+		dsp_MosNode.nodeValue = dsp_Mos.toFixed(0);
+		dsp_Day = nowday.getDate();
+		dsp_DayNode.nodeValue = dsp_Day.toFixed(0);		
 		dsp_Hrs = daytim;
 		dsp_HrsNode.nodeValue = dsp_Hrs.toFixed(1);
+		dsp_Dec = eardec;
+		dsp_DecNode.nodeValue = dsp_Dec.toFixed(2);
 		dsp_Ele = elevation;
 		dsp_EleNode.nodeValue = dsp_Ele.toFixed(2);
 		dsp_Azi = azimuth;
@@ -322,10 +343,18 @@ function rendAll() {
 //- Basic Computations ---------------------------------------------------------
 
 function BaseComp() {
-	daydeg = Mod360((daytim+tmzadj)*15+180); // Degrees
-	eardeg = 360*earmos/12;
-	if (earmos == 12) eardeg = 0;
+	// Year
+	dofyrs = Math.floor((nowday-begday)/mspday); // Days in Year
+	eardeg = 360*(dofyrs+10)/365.25;	// Entire Year - Degrees
 	eardec = -23.44 * Math.cos(eardeg*DegRad); // Declination Angle (-23.44 to 23.44)
+	// Day
+	daydeg = Mod360((daytim+tmzadj)*15+180); // Degrees (basic)
+	days2k = Math.floor((nowday-y2kday)/mspday); // Days Since 2000
+	EoTrad = 6.24004077+0.01720197*days2k; // Radians
+	EoTmin = -7.659*Math.sin(EoTrad)+9.863*Math.sin(2*EoTrad+3.5932); // Minutes
+	EoTdeg = EoTmin*15/60;
+	daydeg = Mod360(daydeg + EoTdeg); // Adjusted for eliptical orbit
+	console.log(y2kday,Math.round(EoTrad*100)/100,Math.round(EoTmin*100)/100);
 }
 
 //- Object Computations --------------------------------------------------------
@@ -563,16 +592,22 @@ function PrevHour() {
 
 //- Next Month
 function NextMnth() {
-	earmos++;
-	if (earmos > 12) earmos = 1;
+//	earmos++;
+//	if (earmos > 12) earmos = 1;
+	nowday.setDate(nowday.getDate()+1);
+	if (nowday.getFullYear() == 2026) begday = new Date('2026-01-01');
+	if (nowday.getFullYear() == 2027) begday = new Date('2027-01-01');
 	BaseComp();
 	MeshComp();
 }
 
 //- Prev Month
 function PrevMnth() {
-	earmos--;
-	if (earmos < 1) earmos = 12;
+//	earmos--;
+//	if (earmos < 1) earmos = 12;
+	nowday.setDate(nowday.getDate()-1);
+	if (nowday.getFullYear() == 2026) begday = new Date('2026-01-01');
+	if (nowday.getFullYear() == 2027) begday = new Date('2027-01-01');
 	BaseComp();
 	MeshComp();
 }
