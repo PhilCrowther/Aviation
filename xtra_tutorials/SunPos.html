@@ -297,10 +297,10 @@ function rendAll() {
 		let y = Math.cos(daydeg*DegRad)*Math.sin(earlat*DegRad)-Math.cos(earlat*DegRad)*Math.tan(eardec*DegRad);
 		azimuth = Mod360(Math.atan2(x,y)*RadDeg+hemadj);
 		// Print to Console
-//		console.log(
-//			Math.round(elevation*100)/100,
-//			Math.round(azimuth*100)/100
-//		);
+		console.log(
+			Math.round(elevation*100)/100,
+			Math.round(azimuth*100)/100
+		);
 		//- Sun Angles - Derived from Sun Object Position
 		scene.updateMatrixWorld()
 		sunobj.getWorldPosition(worldPosition);
