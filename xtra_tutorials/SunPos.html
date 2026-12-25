@@ -29,13 +29,14 @@ and otherwise guiding and encouraging me through this project
 	<div class="overlay2">
 		<div>INPUTS:</div>
 		<div>Latitude....: <span id="dsp_Lat"></span> deg</div>
-		<div>Date........: <span id="dsp_Yrs"></span>-<span id="dsp_Mos"></span>-<span id="dsp_Day"></span></div>
+		<div>Date (M/D)..: <span id="dsp_Mos"></span> <span id="dsp_Day"></span></div>
 		<div>Hour........: <span id="dsp_Hrs"></span> hour</div>
 		<div>&nbsp</div>
 		<div>COMPUTATIONS:</div>
 		<div>Declination.: <span id="dsp_Dec"></span> deg</div>
 		<div>Elevation...: <span id="dsp_Ele"></span> deg</div>
 		<div>Azimuth.....: <span id="dsp_Azi"></span> deg</div>
+		<div>EoT Adjust..: <span id="dsp_EoT"></span> deg</div>
 	</div>
 	<div class="overlay3">
 		<div>Press Q/W Keys to Change Latitude</div>
@@ -65,13 +66,9 @@ import {FontLoader} from "three/addons/loaders/FontLoader.js";
 
 //= VARIABLES -=================//==============================================
 //- Inputs ---------------------------------------------------------------------
-let y2kday = new Date('2000-01-01');
-let begday = new Date('2026-01-01');
-let nowday = new Date('2026-12-21');
-//-
-let year2k = 26;				// Years after 2000;		
 let earlat = 35;				// Latitude
-let earmos = 12;				// Winter Solstice (0 mos), Equinox (3 and 9 mos), Summer Solstice (6 mos)
+let begday = new Date('2026-12-31'); // Arbitrary Non-Leap Year
+let nowday = new Date('2027-12-21'); // Arbitrary Non-Leap Year		
 let daytim = 12;				// Time of day (0 to 24, where indicated noon = 12)
 let tmzadj = 0;					// Hours difference between indicated noon and actual noon when sin is directly overhead
 let hemadj = 180;				// 180 for Northern Hemisphere;
@@ -135,8 +132,8 @@ let sundst,sunalt,orbrad;		// Shape variables
 let elevation, azimuth;			// Results
 //- EoT Adjustment -------------------------------------------------------------
 let mspday = 86400000;			// Milleseconds per day
-let dofyrs,days2k;				// Days in this year;Total days since 2000
-let EoTrad,EoTmin,EoTdeg;
+let dofyrs;						// Days in this year;Total days since 2000
+let EoTmin,EoTdeg;
 //
 let lodFlg = 0;
 //-	Display Variables ----------------------------------------------------------
@@ -156,9 +153,6 @@ let NumGeo = [NumG_0,NumG_1,NumG_2,NumG_3,NumG_4,NumG_5,NumG_6,NumG_7,NumG_8,Num
 let dsp_LatElement = document.getElementById("dsp_Lat"); // Latitude
 let dsp_LatNode = document.createTextNode("");
 	dsp_LatElement.appendChild(dsp_LatNode);
-let dsp_YrsElement = document.getElementById("dsp_Yrs"); // Years
-let dsp_YrsNode = document.createTextNode("");
-	dsp_YrsElement.appendChild(dsp_YrsNode);
 let dsp_MosElement = document.getElementById("dsp_Mos"); // Months (1 to 12)
 let dsp_MosNode = document.createTextNode("");
 	dsp_MosElement.appendChild(dsp_MosNode);
@@ -177,15 +171,18 @@ let dsp_EleNode = document.createTextNode("");
 let dsp_AziElement = document.getElementById("dsp_Azi"); // Azimuth
 let dsp_AziNode = document.createTextNode("");
 	dsp_AziElement.appendChild(dsp_AziNode);
-let dsp_Lat,dsp_Yrs,dsp_Mos,dsp_Day,dsp_Hrs,dsp_Dec,dsp_Ele, dsp_Azi;
+let dsp_EoTElement = document.getElementById("dsp_EoT"); // Azimuth
+let dsp_EoTNode = document.createTextNode("");
+	dsp_EoTElement.appendChild(dsp_EoTNode);
+let dsp_Lat,dsp_Mos,dsp_Day,dsp_Hrs,dsp_Dec,dsp_Ele, dsp_Azi,dsp_EoT;
 //= KEYS =======================//==============================================
 let key_ = {
-		NextHour: 90,			// Z
-		PrevHour: 88,			// X
-		NextMnth: 65,			// A
-		PrevMnth: 83,			// S
 		NextLati: 81,			// Q
 		PrevLati: 87,			// W
+		NextDays: 65,			// A
+		PrevDays: 83,			// S
+		NextHour: 90,			// Z
+		PrevHour: 88,			// X
 		ToglSphr: 67,			// C
 	}
 
@@ -320,10 +317,8 @@ function rendAll() {
 		//- Display Results
 		dsp_Lat = earlat;
 		dsp_LatNode.nodeValue = dsp_Lat.toFixed(2);
-		dsp_Yrs = nowday.getFullYear();
-		dsp_YrsNode.nodeValue = dsp_Yrs.toFixed(0);
-		dsp_Mos = nowday.getMonth() + 1;
-		dsp_MosNode.nodeValue = dsp_Mos.toFixed(0);
+		dsp_Mos = nowday.toLocaleDateString('en-US', {month: 'short'});
+		dsp_MosNode.nodeValue = dsp_Mos;	
 		dsp_Day = nowday.getDate();
 		dsp_DayNode.nodeValue = dsp_Day.toFixed(0);		
 		dsp_Hrs = daytim;
@@ -334,6 +329,8 @@ function rendAll() {
 		dsp_EleNode.nodeValue = dsp_Ele.toFixed(2);
 		dsp_Azi = azimuth;
 		dsp_AziNode.nodeValue = dsp_Azi.toFixed(2);
+		dsp_EoT = EoTdeg;
+		dsp_EoTNode.nodeValue = dsp_EoT.toFixed(2);
 	}
 	renderer.render(scene, camera);
 }
@@ -343,18 +340,20 @@ function rendAll() {
 //- Basic Computations ---------------------------------------------------------
 
 function BaseComp() {
-	// Year
 	dofyrs = Math.floor((nowday-begday)/mspday); // Days in Year
+	// Declination
 	eardeg = 360*(dofyrs+10)/365.25;	// Entire Year - Degrees
 	eardec = -23.44 * Math.cos(eardeg*DegRad); // Declination Angle (-23.44 to 23.44)
-	// Day
+	// Day of Year
 	daydeg = Mod360((daytim+tmzadj)*15+180); // Degrees (basic)
-	days2k = Math.floor((nowday-y2kday)/mspday); // Days Since 2000
-	EoTrad = 6.24004077+0.01720197*days2k; // Radians
-	EoTmin = -7.659*Math.sin(EoTrad)+9.863*Math.sin(2*EoTrad+3.5932); // Minutes
+	let n = 360/365.25;
+	let A = (dofyrs+9)*n;
+	let B = A + 1.914*Math.sin((dofyrs-3)*n*DegRad);
+	let C = (A - Math.atan(Math.tan(B*DegRad)/Math.cos(23.44*DegRad))*RadDeg)/180;
+	EoTmin = 720*(C-Math.floor(C+0.5));
 	EoTdeg = EoTmin*15/60;
 	daydeg = Mod360(daydeg + EoTdeg); // Adjusted for eliptical orbit
-	console.log(y2kday,Math.round(EoTrad*100)/100,Math.round(EoTmin*100)/100);
+//	console.log(dofyrs,Math.round(C*100)/100,Math.round(EoTdeg*100)/100);
 }
 
 //- Object Computations --------------------------------------------------------
@@ -561,55 +560,13 @@ return deg;}
 function onDocumentKeyDown(event) {
 	let keyCode = event.which;
 	// Basic
-	if (event.keyCode == key_.NextHour) NextHour();	// Next Hour
-	if (event.keyCode == key_.PrevHour) PrevHour();	// Last Hour
-	if (event.keyCode == key_.NextMnth) NextMnth();	// Next Month
-	if (event.keyCode == key_.PrevMnth) PrevMnth();	// Last Month
 	if (event.keyCode == key_.NextLati) NextLati();	// Next Latitude
 	if (event.keyCode == key_.PrevLati) PrevLati();	// Last Latitude
+	if (event.keyCode == key_.NextDays) NextDays();	// Next Day
+	if (event.keyCode == key_.PrevDays) PrevDays();	// Last Day
+	if (event.keyCode == key_.NextHour) NextHour();	// Next Hour
+	if (event.keyCode == key_.PrevHour) PrevHour();	// Last Hour
 	if (event.keyCode == key_.ToglSphr) ToglSphr();	// Togle Sphere On/Off
-}
-
-//- Hour Computation -----------------------------------------------------------
-
-//- Next Hour
-function NextHour() {
-	daytim+=0.1;
-	if (daytim > 24) daytim = 0;
-	BaseComp();
-	MeshComp();
-}
-
-//- Prev Hour
-function PrevHour() {
-	daytim-=0.1;
-	if (daytim < 0) daytim = 24;
-	BaseComp();
-	MeshComp();
-}
-
-//- Month Computations ---------------------------------------------------------
-
-//- Next Month
-function NextMnth() {
-//	earmos++;
-//	if (earmos > 12) earmos = 1;
-	nowday.setDate(nowday.getDate()+1);
-	if (nowday.getFullYear() == 2026) begday = new Date('2026-01-01');
-	if (nowday.getFullYear() == 2027) begday = new Date('2027-01-01');
-	BaseComp();
-	MeshComp();
-}
-
-//- Prev Month
-function PrevMnth() {
-//	earmos--;
-//	if (earmos < 1) earmos = 12;
-	nowday.setDate(nowday.getDate()-1);
-	if (nowday.getFullYear() == 2026) begday = new Date('2026-01-01');
-	if (nowday.getFullYear() == 2027) begday = new Date('2027-01-01');
-	BaseComp();
-	MeshComp();
 }
 
 //- Latitude Computations ------------------------------------------------------
@@ -627,6 +584,42 @@ function PrevLati() {
 	earlat-=1;
 	if (earlat < -85) earlat = -85;
 	sunang = 90-earlat;
+	MeshComp();
+}
+
+//- Day of Year Computations ---------------------------------------------------
+
+//- Next Day
+function NextDays() {
+	nowday.setDate(nowday.getDate()+1);
+	if (nowday.getFullYear() == 2028) nowday = new Date('2027-1-1'); // Restart
+	BaseComp();
+	MeshComp();
+}
+
+//- Prev Day
+function PrevDays() {
+	nowday.setDate(nowday.getDate()-1);
+	if (nowday.getFullYear() == 2026) nowday = new Date('2027-12-31'); // Restart
+	BaseComp();
+	MeshComp();
+}
+
+//- Hour Computation -----------------------------------------------------------
+
+//- Next Hour
+function NextHour() {
+	daytim+=0.1;
+	if (daytim > 24) daytim = 0;
+	BaseComp();
+	MeshComp();
+}
+
+//- Prev Hour
+function PrevHour() {
+	daytim-=0.1;
+	if (daytim < 0) daytim = 24;
+	BaseComp();
 	MeshComp();
 }
 
