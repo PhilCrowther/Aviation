@@ -42,7 +42,8 @@ and otherwise guiding and encouraging me through this project
 		<div>Press Q/W Keys to Change Latitude</div>
 		<div>Press A/S Keys to Change Date</div>
 		<div>Press Z/X Keys to Change Hour</div>
-		<div>Press C to Toggle Sphere</div>		
+		<div>Press C to Toggle Sphere</div>
+		<div>Press V to Toggle View (Prsp, Side, Top)</div>			
 	</div>
 </div>
 
@@ -67,7 +68,7 @@ import {FontLoader} from "three/addons/loaders/FontLoader.js";
 //= VARIABLES -=================//==============================================
 //- Inputs ---------------------------------------------------------------------
 let earlat = 35;				// Latitude
-let begday = new Date('2026-12-31'); // Arbitrary Non-Leap Year
+let begday = new Date('2027-01-01'); // Arbitrary Non-Leap Year
 let nowday = new Date('2027-12-21'); // Arbitrary Non-Leap Year		
 let daytim = 12;				// Time of day (0 to 24, where indicated noon = 12)
 let tmzadj = 0;					// Hours difference between indicated noon and actual noon when sin is directly overhead
@@ -78,8 +79,19 @@ let RadDeg = 180/Math.PI;		// Convert Radians to Degrees
 //= STANDARD SETUP =============================================================
 let	container = document.createElement('div');
 	document.body.appendChild(container);
-let camera = new THREE.PerspectiveCamera(45,window.innerWidth/window.innerHeight,1,100000);
-	camera.position.set(400,400,200);
+//- Camera
+let camSel = 0;
+let camPos = [new THREE.Vector3(400,400,200),new THREE.Vector3(400,0,0),new THREE.Vector3(0,400,0)]
+let aspect = window.innerWidth/window.innerHeight;
+let frustumSize = 500;
+let perspCamera = new THREE.PerspectiveCamera(45,aspect.innerHeight,1,100000);
+	perspCamera.position.copy(camPos[0]);
+let orthoCamera = new THREE.OrthographicCamera(
+		(frustumSize*aspect)/-2,(frustumSize*aspect)/2,
+		frustumSize/2,frustumSize/-2,0.1,1000
+	);
+	orthoCamera.position.copy(camPos[1]);
+let activeCamera = perspCamera;
 let	scene = new THREE.Scene();
 	scene.background = new THREE.Color("white");
 //- Ambient Light
@@ -91,11 +103,11 @@ let	renderer = new THREE.WebGPURenderer({antialias: true});
 	renderer.setSize(window.innerWidth, window.innerHeight);
 	container.appendChild(renderer.domElement);
 	await renderer.init();		// Allows time for backend to initialize
-	window.addEventListener('resize', onWindowResize);
-	new OrbitControls(camera,renderer.domElement);
+let controls = new OrbitControls(activeCamera,renderer.domElement);
 //- Inputs
 	document.addEventListener("keydown", onDocumentKeyDown, false);
 	window.addEventListener("resize", onWindowResize, false);
+	window.addEventListener('resize', onWindowResize);
 // 	Loading Manager
 let loadingManager = new THREE.LoadingManager();
 let RESOURCES_LOADED = false;
@@ -184,6 +196,7 @@ let key_ = {
 		NextHour: 90,			// Z
 		PrevHour: 88,			// X
 		ToglSphr: 67,			// C
+		ToglView: 86,			// V
 	}
 
 /*******************************************************************************
@@ -332,7 +345,7 @@ function rendAll() {
 		dsp_EoT = EoTdeg;
 		dsp_EoTNode.nodeValue = dsp_EoT.toFixed(2);
 	}
-	renderer.render(scene, camera);
+	renderer.render(scene,activeCamera);
 }
 
 //= COMPUTATIONS ===============//==============================================
@@ -567,6 +580,7 @@ function onDocumentKeyDown(event) {
 	if (event.keyCode == key_.NextHour) NextHour();	// Next Hour
 	if (event.keyCode == key_.PrevHour) PrevHour();	// Last Hour
 	if (event.keyCode == key_.ToglSphr) ToglSphr();	// Togle Sphere On/Off
+	if (event.keyCode == key_.ToglView) ToglView();	// Togle Sphere On/Off
 }
 
 //- Latitude Computations ------------------------------------------------------
@@ -592,7 +606,10 @@ function PrevLati() {
 //- Next Day
 function NextDays() {
 	nowday.setDate(nowday.getDate()+1);
-	if (nowday.getFullYear() == 2028) nowday = new Date('2027-1-1'); // Restart
+	if (nowday.getFullYear() == 2028) { // Restart
+		begday = new Date('2027-1-1');
+		nowday = new Date('2027-1-1');
+	}
 	BaseComp();
 	MeshComp();
 }
@@ -600,7 +617,10 @@ function NextDays() {
 //- Prev Day
 function PrevDays() {
 	nowday.setDate(nowday.getDate()-1);
-	if (nowday.getFullYear() == 2026) nowday = new Date('2027-12-31'); // Restart
+	if (nowday.getFullYear() == 2026) { // Restart
+		begday = new Date('2027-1-1');
+		nowday = new Date('2027-12-31');
+	}
 	BaseComp();
 	MeshComp();
 }
@@ -631,12 +651,33 @@ function ToglSphr() {
 	else if (sphere.visible == true) sphere.visible = false;
 }
 
+//- View -----------------------------------------------------------------------
+
+//- Toggle View
+function ToglView() {
+	camSel++;
+	if (camSel == 3) camSel = 0;
+	if (!camSel) {
+		perspCamera.position.copy(camPos[0]);
+		activeCamera = perspCamera;
+	}
+	else if (camSel) {
+		if (camSel == 1) {
+			camPos[0].copy(perspCamera.position);
+			orthoCamera.position.copy(camPos[1]);
+		}
+		if (camSel == 2) orthoCamera.position.copy(camPos[2]);
+		activeCamera = orthoCamera;
+	}
+	controls.object = activeCamera;
+	controls.update();
+}
+
 //= RESIZE =====================================================================
 function onWindowResize() {
-	const width = window.innerWidth;
-	const height = window.innerHeight;
-	camera.aspect = width/height;
-	camera.updateProjectionMatrix();
+	aspect = window.innerWidth/window.innerHeight;
+	activeCamera.aspect = aspect;
+	activeCamera.updateProjectionMatrix();
 	renderer.setSize(width, height);
 }
 
