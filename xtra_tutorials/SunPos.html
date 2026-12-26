@@ -83,9 +83,9 @@ let	container = document.createElement('div');
 let camSel = 0;
 let camPos = [new THREE.Vector3(400,400,200),new THREE.Vector3(400,0,0),new THREE.Vector3(0,400,0)]
 let aspect = window.innerWidth/window.innerHeight;
-let frustumSize = 500;
-let perspCamera = new THREE.PerspectiveCamera(45,aspect.innerHeight,1,100000);
+let perspCamera = new THREE.PerspectiveCamera(45,aspect,1,100000);
 	perspCamera.position.copy(camPos[0]);
+let frustumSize = 500;
 let orthoCamera = new THREE.OrthographicCamera(
 		(frustumSize*aspect)/-2,(frustumSize*aspect)/2,
 		frustumSize/2,frustumSize/-2,0.1,1000
@@ -659,12 +659,14 @@ function ToglView() {
 	if (camSel == 3) camSel = 0;
 	if (!camSel) {
 		perspCamera.position.copy(camPos[0]);
+		perspCamera.quaternion.copy(orthoCamera.quaternion);
 		activeCamera = perspCamera;
 	}
 	else if (camSel) {
 		if (camSel == 1) {
 			camPos[0].copy(perspCamera.position);
 			orthoCamera.position.copy(camPos[1]);
+			orthoCamera.quaternion.copy(perspCamera.quaternion);
 		}
 		if (camSel == 2) orthoCamera.position.copy(camPos[2]);
 		activeCamera = orthoCamera;
@@ -676,8 +678,19 @@ function ToglView() {
 //= RESIZE =====================================================================
 function onWindowResize() {
 	aspect = window.innerWidth/window.innerHeight;
-	activeCamera.aspect = aspect;
-	activeCamera.updateProjectionMatrix();
+//	activeCamera.aspect = aspect;
+//	activeCamera.updateProjectionMatrix();
+	
+	// Update Perspective
+	perspCamera.aspect = aspect;
+	perspCamera.updateProjectionMatrix();
+
+	// Update Orthographic (preserving current vertical height)
+	let halfHeight = (orthoCamera.top - orthoCamera.bottom)/2;
+	orthoCamera.left = -halfHeight*aspect;
+	orthoCamera.right = halfHeight*aspect;
+	orthoCamera.updateProjectionMatrix();
+	
 	renderer.setSize(width, height);
 }
 
