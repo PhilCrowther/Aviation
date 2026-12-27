@@ -300,7 +300,7 @@ let tlN_ = {
 *******************************************************************************/
 
 function loadGrdMat(grd_,gen_) {
-	//- Diffuse Texture
+	//- Grass - Diffuse Texture
 	gen_.txtrLd.load(grd_.DfT[0],function(texture) {
 		texture.format = RGBAFormat;
 		texture.magFilter = LinearFilter;
@@ -310,7 +310,7 @@ function loadGrdMat(grd_,gen_) {
 		texture.needsUpdate = true;
 		grd_.DfT[0] = texture;
 	});
-	//- Diffuse Texture
+	//- Hojrizontal Lines - Diffuse Texture
 	gen_.txtrLd.load(grd_.DfT[1],function(texture) {
 		texture.format = RGBAFormat;
 		texture.magFilter = LinearFilter;
@@ -320,7 +320,7 @@ function loadGrdMat(grd_,gen_) {
 		texture.needsUpdate = true;
 		grd_.DfT[1] = texture;
 	});
-	//- Diffuse Texture
+	//- Vertical Lines - Diffuse Texture
 	gen_.txtrLd.load(grd_.DfT[2],function(texture) {
 		texture.format = RGBAFormat;
 		texture.magFilter = LinearFilter;
@@ -330,7 +330,7 @@ function loadGrdMat(grd_,gen_) {
 		texture.needsUpdate = true;
 		grd_.DfT[2] = texture;
 	});
-	//- DirtRoadV - Diffuse Texture
+	//- DirtRoad Vertical - Diffuse Texture
 	gen_.txtrLd.load(grd_.DfR[0],function(texture) {
 		texture.format = RGBAFormat;
 		texture.magFilter = LinearFilter;
@@ -341,7 +341,7 @@ function loadGrdMat(grd_,gen_) {
 		texture.needsUpdate = true;
 		grd_.DfR[0] = texture;
 	});
-	//- DirtRoadH - Diffuse Texture
+	//- DirtRoad Horizontal - Diffuse Texture
 	gen_.txtrLd.load(grd_.DfR[1],function(texture) {
 		texture.format = RGBAFormat;
 		texture.magFilter = LinearFilter;
@@ -430,24 +430,23 @@ function initGr0Mat(grd_,gen_) {
 		DatTxt.repeat.set(GrdMul,GrdMul);
 		DatTxt.anisotropy = gen_.maxAns;
 		DatTxt.needsUpdate = true;		
-//		gt0_.G0MPtr[n] = new MeshLambertNodeMaterial({colorNode: texture(DatTxt)});
-		if (n < 2) { // 
+		if (n == 1) { // 
 			gt0_.G0MPtr[n] = new MeshLambertNodeMaterial({
 //				colorNode: texture(DatTxt).mul(texture(grd_.DfT[0])),
-				colorNode: color("darkgreen");
+				colorNode: color("darkgreen"),
 				colorNode: texture(grd_.Grs[0]).mul(texture(grd_.DfT[0])),
 				normalNode: normalMap(texture(grd_.Grs[1]),new Vector2(1.0,1.0)),
 				normalScale: new Vector2(10,10),
 			});
 		}
-		if (n > 3) { // Vertical Lines
-			gt0_.G0MPtr[n] = new MeshLambertNodeMaterial({
-				colorNode: texture(DatTxt).mul(texture(grd_.DfT[1])),
-			});
-		}
 		if (n == 2 || n == 3) { // Horizontal Lines
 			gt0_.G0MPtr[n] = new MeshLambertNodeMaterial({
 				colorNode: texture(DatTxt).mul(texture(grd_.DfT[2])),
+			});
+		}
+		if (n >= 4) { // Vertical Lines
+			gt0_.G0MPtr[n] = new MeshLambertNodeMaterial({
+				colorNode: texture(DatTxt).mul(texture(grd_.DfT[1])),
 			});
 		}
 		// Gr5Source = Resized Gr4Data
@@ -487,7 +486,6 @@ function initGr1Mat(grd_,gen_) {
 		DatTxt.anisotropy = gen_.maxAns;
 		DatTxt.needsUpdate = true;
 		gt1_.G1MPtr[n] = new MeshLambertNodeMaterial({
-//			colorNode: texture(DatTxt),
 			colorNode: texture(DatTxt).mul(grd_.DfM[0]),
 		});	
 		// Gr6Source = Resized Gr5Data		
