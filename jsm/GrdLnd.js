@@ -434,10 +434,10 @@ function initGr0Mat(grd_,gen_) {
 		if (n < 2) { // 
 			gt0_.G0MPtr[n] = new MeshLambertNodeMaterial({
 //				colorNode: texture(DatTxt).mul(texture(grd_.DfT[0])),
-				colorNode: texture(grd_.Grs[0]).mul(texture(grd_.DfT[0])),
+//				colorNode: texture(grd_.Grs[0]).mul(texture(grd_.DfT[0])),
+				colorNode: texture(grd_.Grs[0]).mul(texture(grd_.DfT[0])).mul(color("olivedrab")),
 				normalNode: normalMap(texture(grd_.Grs[1]),new Vector2(1.0,1.0)),
 				normalScale: new Vector2(10,10),
-				reflectivity: 0,
 			});
 		}
 		if (n > 3) { // Vertical Lines
