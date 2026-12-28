@@ -10,7 +10,7 @@
 
 Copyright 2017-26, Phil Crowther <phil@philcrowther.com>
 Licensed under a Creative Commons Attribution-NonCommercial-ShareAlike 3.0 Unported License.
-Version dated 15 Nov 2026
+Version dated 28 Dec 2026
 
 A flight simulation of an animated helicopter model over procedural land using WebGPU
 
@@ -27,7 +27,7 @@ The internal model is the SimiHopp fuselage combined with parts from the Nemeth 
 -->
 
 <head>
-<title>fsim MD5 land gpu r187</title>
+<title>fsim MD5 land gpu r188</title>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
 <link rel="stylesheet" href="https://PhilCrowther.github.io/Aviation/styles/fsim_mid.css">
@@ -74,10 +74,10 @@ The internal model is the SimiHopp fuselage combined with parts from the Nemeth 
 <script type="importmap">
 	{
 		"imports": {
-			"three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
-			"three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
-			"three/tsl": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js",
-			"three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+			"three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.webgpu.js",
+			"three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.webgpu.js",
+			"three/tsl": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.tsl.js",
+			"three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
 		}
 	}
 </script>
@@ -498,7 +498,7 @@ let vxr_ = {
 	}
 
 //- Instruments ----------------//----------------------------------------------
-let AtISrc = "https://PhilCrowther.github.io/Aviation/textures/panels/AtITxt.png";
+let AtISrc = "https://PhilCrowther.github.io/Aviation//panels/textures/gau_ATI_sphere.png";
 let AtITxt;
 //- Panel
 //let panel = new THREE.Mesh(new THREE.BoxGeometry(.01,.01,.01), new THREE.MeshBasicMaterial({color: 0xff0000}));
@@ -1545,7 +1545,7 @@ function onInfo1(){
 	On_Info01Node.nodeValue = "";
 	//
 	On_Info02Node.nodeValue = "CONTROLS";
-	On_Info03Node.nodeValue = "Mouse Wheel or Q/E Keys change Altitude";
+	On_Info03Node.nodeValue = "Mouse Wheel or Q/E Keys change Power";
 	On_Info04Node.nodeValue = "Mouse, Arrow or W/S Keys change Pitch";
 	On_Info05Node.nodeValue = "Mouse, Arrow or A/D Keys change Bank";
 	On_Info06Node.nodeValue = "Mouse Buttons or Z/X Keys change Yaw";
@@ -1614,8 +1614,8 @@ function onDocumentMouseWheel(event) {
 function onDocumentKeyDown(event) {
 	let keyCode = event.which;
 	// Basic
-	if (event.keyCode == key_.AltU) InpAlt = 0.001;		// Altitude Up
-	if (event.keyCode == key_.AltD) InpAlt = -0.001;	// Altitude Down
+	if (event.keyCode == key_.AltU) powerUp();			// Power Up
+	if (event.keyCode == key_.AltD) powerDn();			// Power Down
 	if (event.keyCode == key_.PitU) InpACP = KeyVal.x;	// Pitch Up
 	if (event.keyCode == key_.PitD) InpACP = -KeyVal.x;	// Pitch Down
 	if (event.keyCode == key_.BnkL) InpACB = -KeyVal.z;	// Bank Left
@@ -1645,8 +1645,8 @@ function onDocumentKeyDown(event) {
 function onDocumentKeyUp(event) {
 	let keyCode = event.which;
 	// Basic
-	if (event.keyCode == key_.AltU) InpAlt = 0;			// Altitude Up
-	if (event.keyCode == key_.AltD) InpAlt = 0;			// Altitude Down
+	if (event.keyCode == key_.AltU) InpAlt = 0;			// Altitude Up (N/A)
+	if (event.keyCode == key_.AltD) InpAlt = 0;			// Altitude Down (N/A)
 	if (event.keyCode == key_.PitU) InpACP = 0;			// Pitch Up
 	if (event.keyCode == key_.PitD) InpACP = 0;			// Pitch Down
 	if (event.keyCode == key_.BnkL) InpACB = 0;			// Bank Left
@@ -1669,7 +1669,19 @@ function onDocumentKeyUp(event) {
 
 //- Subroutines ----------------------------------------------------------------
 
-//. Toggle Camera View (2-Way) -//----------------------------------------------
+//. Power Up ...................................................................
+function powerUp() {
+	air_.PwrPct+= 0.01;
+	if (air_.PwrPct > 1) air_.PwrPct = 1;
+}
+
+//. Power Down .................................................................
+function powerDn() {
+	air_.PwrPct-= 0.01;
+	if (air_.PwrPct < 0) air_.PwrPct = 0;
+}
+
+//. Toggle Camera View (2-Way) .//..............................................
 function toglView() {
 	// Old CamSel
 	cam_.CamPar.remove(cam_.MshRot); // Unlink Old Parent
