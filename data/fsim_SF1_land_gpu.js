@@ -896,8 +896,8 @@ let On_Inf0,On_Inf1,On_Inf2,On_Inf3,On_Inf4,On_Inf5,On_Inf6,On_Inf7,On_Inf8,On_I
 
 //- DEFAULT KEY BINDINGS -------//----------------------------------------------
 let key_ = {
-		PwLU:	87,				// Power Up (w) - keyboard left
-		PwLD:	81,				// Power Down (q) - keyboard left
+		PwLU:	81,				// Power Up (q) - keyboard left
+		PwLD:	69,				// Power Down (e) - keyboard left
 		PwRU:	187,			// Power Up (=) - keyboard right
 		PwRD:	189,			// Power Down (-) - keyboard right
 		BnkL:	37,				// Bank Left (left arrow) - autopilot only
