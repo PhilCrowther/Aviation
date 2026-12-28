@@ -9,14 +9,14 @@
 
 Copyright 2017-26, Phil Crowther <phil@philcrowther.com>
 Licensed under a Creative Commons Attribution-NonCommercial-ShareAlike 3.0 Unported License.
-Version dated 21 Nov 2026
+Version dated 28 Dec 2026
 
 A basic demo of a flight simulation of an animated airplane model over animated ocean using WebGPU and NodeMaterials.
 This demo has now been expanded to include a battle scenario which will eventually involve air combat
 -->
 
 <head>
-<title>fsim FM2 ocean gpu r187</title>
+<title>fsim FM2 ocean gpu r188</title>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
 <link rel="stylesheet" href="https://PhilCrowther.github.io/Aviation/styles/fsim_top.css">
@@ -69,10 +69,10 @@ This demo has now been expanded to include a battle scenario which will eventual
 <script type="importmap">
 	{
 		"imports": {
-			"three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
-			"three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.webgpu.js",
-			"three/tsl": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.tsl.js",
-			"three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+			"three": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.webgpu.js",
+			"three/webgpu": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.webgpu.js",
+			"three/tsl": "https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.tsl.js",
+			"three/addons/": "https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"
 		}
 	}
 </script>
@@ -1951,7 +1951,7 @@ let InfoData = [
 			"CONTROLS",
 			"Mouse changes Pitch/Bank and Yaw (bottons)",
 			"AutoPilot: Arrow Key change Pitch and Bank",
-			"Mouse Wheel or -/= Keys change Throttle",
+			"Mouse Wheel, q/e or -/= Keys change Throttle",
 			"G Key toggles landing gear",
 			"F Key toggles flaps",
 			"S Key toggles sound",
@@ -2036,10 +2036,10 @@ function onDocumentMouseWheel(event) {
 function onDocumentKeyDown(event) {
 	let keyCode = event.which;
 	// Basic
-	if (event.keyCode == key_.PwLU) gen_.PwrDif = 0.1;	// Power Up - keyboard left
-	if (event.keyCode == key_.PwLD) gen_.PwrDif = -0.1;	// Power Down - keyboard left
-	if (event.keyCode == key_.PwRU) gen_.PwrDif = 0.1;	// Power Up - keyboard right
-	if (event.keyCode == key_.PwRD) gen_.PwrDif = -0.1;	// Power Down - keyboard right
+	if (event.keyCode == key_.PwLU) powerUp();			// Power Up - keyboard left
+	if (event.keyCode == key_.PwLD) powerDn();			// Power Down - keyboard left
+	if (event.keyCode == key_.PwRU) powerUp();			// Power Up - keyboard right
+	if (event.keyCode == key_.PwRD) powerDn();			// Power Down - keyboard right
 	if (event.keyCode == key_.BnkL) air_.InpKey.z = -KeyVal.z;	// Bank Left - autopilot only
 	if (event.keyCode == key_.BnkR) air_.InpKey.z = KeyVal.z;	// Bank Right - autopilot only
 	if (event.keyCode == key_.PitU) air_.InpKey.x = KeyVal.x;	// Pitch Up - autopilot only
@@ -2134,6 +2134,20 @@ function onDocumentKeyUp(event) {
 }
 
 //= SUBROUTINES ================//==============================================
+
+//- Throttle Up ----------------//----------------------------------------------
+function powerUp() {
+	gen_.PwrDif = 0.01;
+	Throtl = Throtl + gen_.PwrDif;
+	if (Throtl > 1) Throtl = 1;
+}
+
+//- Throttle Down --------------//----------------------------------------------
+function powerDn() {
+	gen_.PwrDif = -0.01;
+	Throtl = Throtl + gen_.PwrDif;
+	if (Throtl <= 0) Throtl = 0;
+}
 
 //- Toggle Pause ---------------//----------------------------------------------
 function toglPaws() {
