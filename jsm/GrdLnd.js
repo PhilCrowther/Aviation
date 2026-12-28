@@ -435,7 +435,10 @@ function initGr0Mat(grd_,gen_) {
 			gt0_.G0MPtr[n] = new MeshLambertNodeMaterial({
 //				colorNode: texture(DatTxt).mul(texture(grd_.DfT[0])),
 //				colorNode: texture(grd_.Grs[0]).mul(texture(grd_.DfT[0])),
-				colorNode: texture(grd_.Grs[0]).mul(texture(grd_.DfT[0])).mul(color("olivedrab")),
+//				colorNode: texture(grd_.Grs[0]).mul(texture(grd_.DfT[0])).mul(color("olivedrab")),  // slightly dark = 6b8e23
+//				colorNode: texture(grd_.Grs[0]).mul(texture(grd_.DfT[0])).mul(color(0x80a040)),		// slightly dark
+//				colorNode: texture(grd_.Grs[0]).mul(texture(grd_.DfT[0])).mul(color(0x80c040)),		// too green!
+				colorNode: texture(grd_.Grs[0]).mul(texture(grd_.DfT[0])).mul(color(0x80b040)),		// 
 				normalNode: normalMap(texture(grd_.Grs[1]),new Vector2(1.0,1.0)),
 				normalScale: new Vector2(10,10),
 			});
