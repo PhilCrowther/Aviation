@@ -1288,8 +1288,8 @@ let InfoData = [
 //- DEFAULT KEY BINDINGS -------//----------------------------------------------
 let key_ = {
 		//	Basic
-		PwLU:	 87,			// Power Up (w) - keyboard left
-		PwLD:	 81,			// Power Down (q) - keyboard left
+		PwLU:	 81,			// Power Up (q) - keyboard left
+		PwLD:	 69,			// Power Down (e) - keyboard left
 		PwRU:	187,			// Power Up (=) - keyboard right
 		PwRD:	189,			// Power Down (-) - keyboard right
 		BnkL:	 37,			// Bank Left (left arrow) - autopilot only
