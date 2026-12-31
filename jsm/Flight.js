@@ -100,7 +100,6 @@ constructor(air_) {
 		}
 		if (this.dat_.JetMax) EnThrF = this.dat_.JetMax*this.air_.PwrPct+this.dat_.AftMax*this.air_.SupPct;	// Jet
 		// Drag
-//		let DrgCdi = (CfLftT*CfLftT)/(this.dat_.WingAR*this.dat_.WingEf*Math.PI);	// Cfi = CLift^2/(Wing Aspect Ratio*Wing Efficiency*pi)
 		let DrgCdi = (CfLftT**2)/(this.dat_.WingAR*this.dat_.WingEf*Math.PI);	// Cfi = CLift^2/(Wing Aspect Ratio*Wing Efficiency*pi)
 		let ACDrIF = DrgCdi*QSTval;				// Induced Drag = ACLftF^2/(DynPrs*WingSp^2*this.dat_.WingEf*PI)
 		let CfDF = this.air_.FlpPct*this.dat_.DrgCdf; // Coefficient of Parasitic Drag - Flaps
@@ -185,7 +184,6 @@ update() {
 	}
 	if (this.dat_.JetMax) EnThrF = this.dat_.JetMax*this.air_.PwrPct+this.dat_.AftMax*this.air_.SupPct;	// Jet
 	// Drag
-//	let DrgCdi = (CfLftT*CfLftT)/(this.dat_.WingAR*this.dat_.WingEf*Math.PI);	// Cfi = CLift^2/(Wing Aspect Ratio*Wing Efficiency*pi)
 	let DrgCdi = (CfLftT**2)/(this.dat_.WingAR*this.dat_.WingEf*Math.PI);	// Cfi = CLift^2/(Wing Aspect Ratio*Wing Efficiency*pi)
 	let ACDrIF = DrgCdi*QSTval;	// Induced Drag = ACLftF^2/(DynPrs*WingSp^2*this.dat_.WingEf*PI)
 	let CfDF = this.air_.FlpPct*this.dat_.DrgCdf; // Coefficient of Parasitic Drag - Flaps
@@ -247,7 +245,6 @@ update() {
 					if (this.air_.ACPAdj > MaxAng) this.air_.ACPAdj = MaxAng; // Prevent tail from popping up
 				}
 				if (ACTrst < 0) {	// If decelerating
-//					air_.ACPAdj = air_.ACPAdj+0.05;
 					air_.ACPAdj+= 0.05;
 					// Limit Pitch Back to TDrAng
 					if (this.air_.ACPAdj > this.dat_.TDrAng) this.air_.ACPAdj = this.dat_.TDrAng;				
@@ -317,7 +314,6 @@ update() {
 		this.air_.AirRot.z = Mod360(ACBnew+360); // 270 to 90
 		this.air_.AirObj.rotation.z = -this.air_.AirRot.z*this.DegRad;
 	}
-//	this.air_.AirRot.z = this.air_.AirRot.z+this.air_.ShpBnk; // Add Ship Bank
 	this.air_.AirRot.z+= this.air_.ShpBnk; // Add Ship Bank
 	// 3. COMPUTE MAP SPEED ----------------------------------------------------
 	// Inputs:	this.air_.SpdMPF, ACThrG, ACPtch, ACHead, this.air_.MapPos
@@ -433,6 +429,7 @@ export {Flight, Mod360, PoM360, MaxVal};
 260526:	WingAR included in data (computation does not work for biplanes)
 		Change dat_.WingAr to dat_.WingSq and WingAs to dat_.WingAR
 260605: Compute MapSpd using spherical function
+261231: Misc math
 
 FUTURE PLANNED REVISIONS (make as part of version change) ======================
 ______:	Combine air_.ShpPit/Bnk into ShpRot
