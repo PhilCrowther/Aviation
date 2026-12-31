@@ -6,7 +6,7 @@
 
 Copyright 2017-26, Phil Crowther <phil@philcrowther.com>
 Licensed under a Creative Commons Attribution-NonCommercial-ShareAlike 3.0 Unported License.
-Version dated 5 Jun 2026
+Version dated 31 Dec 2026
 
 @fileoverview
 A three.js class-type module for Flight Simulation
@@ -61,7 +61,7 @@ constructor(air_) {
 	// Constants
 	if (this.dat_.JetMax == 0) this.ThrstK = 1000*this.dat_.PropEf;	// (SI units)
 	this.dat_.WingAR = this.dat_.WingSp**2/this.dat_.WingSq; // Wing Aspect Ratio
-	let ACPMax = this.air_.CfLMax*10;			// Max aircraft pitch adjustment (+/- 15)
+	let ACPMax = this.air_.CfLMax*10;			// Max aircraft pitch adjustment (+/-15)
 	let ACPInc = ACPMax-this.dat_.AngInc;		// Net max aircraft pitch adjustment (10)
 	// If Starting on Ground ---------------------------------------------------
 	if (this.air_.GrdFlg) {
@@ -100,7 +100,8 @@ constructor(air_) {
 		}
 		if (this.dat_.JetMax) EnThrF = this.dat_.JetMax*this.air_.PwrPct+this.dat_.AftMax*this.air_.SupPct;	// Jet
 		// Drag
-		let DrgCdi = (CfLftT*CfLftT)/(this.dat_.WingAR*this.dat_.WingEf*Math.PI);	// Cfi = CLift^2/(Wing Aspect Ratio*Wing Efficiency*pi)
+//		let DrgCdi = (CfLftT*CfLftT)/(this.dat_.WingAR*this.dat_.WingEf*Math.PI);	// Cfi = CLift^2/(Wing Aspect Ratio*Wing Efficiency*pi)
+		let DrgCdi = (CfLftT**2)/(this.dat_.WingAR*this.dat_.WingEf*Math.PI);	// Cfi = CLift^2/(Wing Aspect Ratio*Wing Efficiency*pi)
 		let ACDrIF = DrgCdi*QSTval;				// Induced Drag = ACLftF^2/(DynPrs*WingSp^2*this.dat_.WingEf*PI)
 		let CfDF = this.air_.FlpPct*this.dat_.DrgCdf; // Coefficient of Parasitic Drag - Flaps
 		let CfDG = this.air_.LngPct*this.dat_.DrgCdg; // Coefficient of Parasitic Drag - Landing Gear
@@ -145,7 +146,7 @@ update() {
 	let QSTval = DynPrs*this.dat_.WingSq;
 	// Compute Max Lift
 	let LftMax = this.dat_.GrvMax*GrvDLT; // Maximum G-accel
-	LftMax = (LftMax + this.dat_.GrvMax)*GrvDLT; // AutoPilot
+	LftMax = (LftMax+this.dat_.GrvMax)*GrvDLT; // AutoPilot
 	// Compute Max Bank (### ATP)
 	let GrvMaxF = this.dat_.GrvMax*this.air_.Weight; // Max G-Force 
 	let LftMaxF = this.air_.CfLMax*DynPrs*this.dat_.WingSq;	// Max Lift at this Speed
@@ -173,7 +174,7 @@ update() {
 	this.air_.RotDif.x = ACLftD; // Pitch Degrees (before Gravity)
 	this.air_.GFmult = ACLift/LftMax; // Save G-Force
 	// b. COMPUTE GRAVITY CHANGES ..............................................
-	let GrvThr = GrvDLT*Math.sin(this.air_.AirObj.rotation.x);	// Gravity opposing Thrust = Grav * sin(ACPrad)
+	let GrvThr = GrvDLT*Math.sin(this.air_.AirObj.rotation.x);	// Gravity opposing Thrust = Grav*sin(ACPrad)
 	let GrvACP = GrvDLT*Math.cos(this.air_.AirObj.rotation.x);	// Vertical Gravity
 	let GrvACD = (GrvACP/this.air_.SpdMPF)*this.RadDeg;	// Degrees = (GrvACP/V)*(180/(PI()) = (GrvACP/V)*this.RadDeg
 	// c. COMPUTE NET THRUST ACCELERATION ......................................
@@ -184,7 +185,8 @@ update() {
 	}
 	if (this.dat_.JetMax) EnThrF = this.dat_.JetMax*this.air_.PwrPct+this.dat_.AftMax*this.air_.SupPct;	// Jet
 	// Drag
-	let DrgCdi = (CfLftT*CfLftT)/(this.dat_.WingAR*this.dat_.WingEf*Math.PI);	// Cfi = CLift^2/(Wing Aspect Ratio*Wing Efficiency*pi)
+//	let DrgCdi = (CfLftT*CfLftT)/(this.dat_.WingAR*this.dat_.WingEf*Math.PI);	// Cfi = CLift^2/(Wing Aspect Ratio*Wing Efficiency*pi)
+	let DrgCdi = (CfLftT**2)/(this.dat_.WingAR*this.dat_.WingEf*Math.PI);	// Cfi = CLift^2/(Wing Aspect Ratio*Wing Efficiency*pi)
 	let ACDrIF = DrgCdi*QSTval;	// Induced Drag = ACLftF^2/(DynPrs*WingSp^2*this.dat_.WingEf*PI)
 	let CfDF = this.air_.FlpPct*this.dat_.DrgCdf; // Coefficient of Parasitic Drag - Flaps
 	let CfDG = this.air_.LngPct*this.dat_.DrgCdg; // Coefficient of Parasitic Drag - Landing Gear
@@ -245,7 +247,8 @@ update() {
 					if (this.air_.ACPAdj > MaxAng) this.air_.ACPAdj = MaxAng; // Prevent tail from popping up
 				}
 				if (ACTrst < 0) {	// If decelerating
-					air_.ACPAdj = air_.ACPAdj + 0.05;
+//					air_.ACPAdj = air_.ACPAdj+0.05;
+					air_.ACPAdj+= 0.05;
 					// Limit Pitch Back to TDrAng
 					if (this.air_.ACPAdj > this.dat_.TDrAng) this.air_.ACPAdj = this.dat_.TDrAng;				
 				}
@@ -289,7 +292,7 @@ update() {
 	this.air_.AirPBY.rotation.y = 0;
 	// Pitch -------------------------------------------------------------------
 	this.air_.AirRot.x = PoM360(this.air_.AirObj.rotation.x*this.RadDeg);
-	this.air_.AirRot.x = this.air_.AirRot.x + this.air_.ShpPit; // Add Ship Pitch
+	this.air_.AirRot.x = this.air_.AirRot.x+this.air_.ShpPit; // Add Ship Pitch
 	// Heading -----------------------------------------------------------------
 	this.air_.AirRot.y = Mod360(-this.air_.AirObj.rotation.y*this.RadDeg);
 	this.air_.HdgDif = (this.air_.AirRot.y-this.air_.OldRot.y)/this.air_.DLTime; // Change in Heading (display)
@@ -314,7 +317,8 @@ update() {
 		this.air_.AirRot.z = Mod360(ACBnew+360); // 270 to 90
 		this.air_.AirObj.rotation.z = -this.air_.AirRot.z*this.DegRad;
 	}
-	this.air_.AirRot.z = this.air_.AirRot.z + this.air_.ShpBnk; // Add Ship Bank		
+//	this.air_.AirRot.z = this.air_.AirRot.z+this.air_.ShpBnk; // Add Ship Bank
+	this.air_.AirRot.z+= this.air_.ShpBnk; // Add Ship Bank
 	// 3. COMPUTE MAP SPEED ----------------------------------------------------
 	// Inputs:	this.air_.SpdMPF, ACThrG, ACPtch, ACHead, this.air_.MapPos
 	// Results:	this.air_.SpdKPH, PSpdZV, PSpdYV, ACPtch, this.air_.MapSpd, this.air_.MapPos
