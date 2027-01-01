@@ -245,7 +245,7 @@ function loadCompass(air_,vxr_,anm_,gen_,cmp_) {
 
 //= MOVE AIR OBJECT ============//==============================================
 
-function moveAirObj(air_,mxr_,vxr_,anm_,cmp_,cam_) {
+function moveAirObj(air_,mxr_,vxr_,anm_,gau_,cmp_,cam_,tim_) {
 	//- Animations -------------------------------------------------------------
 	moveAirCom(air_,anm_);
 	if (!cam_.CamFlg) { 		// External View
