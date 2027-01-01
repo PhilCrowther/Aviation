@@ -4,9 +4,9 @@
 *
 ********************************************************************************
 
-Copyright 2017-26, Phil Crowther <phil@philcrowther.com>
+Copyright 2017-27, Phil Crowther <phil@philcrowther.com>
 Licensed under a Creative Commons Attribution-NonCommercial-ShareAlike 3.0 Unported License.
-Version dated 31 Dec 2026
+Version dated 1 Jan 2027
 
 @fileoverview
 A three.js class-type module for Flight Simulation
@@ -157,7 +157,7 @@ update() {
 	if (this.air_.AutoOn) {
 		let LftReq = Math.abs(Math.cos(this.air_.AirObj.rotation.x)*this.air_.Weight);
 		this.air_.CfLift = LftReq/(DynPrs*this.dat_.WingSq*Math.abs(Math.cos(this.air_.AirObj.rotation.z)));
-		this.air_.CfLift = this.air_.CfLift+this.air_.CfLDif;
+		this.air_.CfLift += this.air_.CfLDif;
 		CfLftT = this.air_.CfLift;
 	}
 	// Limit Total Lift
@@ -289,7 +289,7 @@ update() {
 	this.air_.AirPBY.rotation.y = 0;
 	// Pitch -------------------------------------------------------------------
 	this.air_.AirRot.x = PoM360(this.air_.AirObj.rotation.x*this.RadDeg);
-	this.air_.AirRot.x = this.air_.AirRot.x+this.air_.ShpPit; // Add Ship Pitch
+	this.air_.AirRot.x += this.air_.ShpPit; // Add Ship Pitch
 	// Heading -----------------------------------------------------------------
 	this.air_.AirRot.y = Mod360(-this.air_.AirObj.rotation.y*this.RadDeg);
 	this.air_.HdgDif = (this.air_.AirRot.y-this.air_.OldRot.y)/this.air_.DLTime; // Change in Heading (display)
@@ -314,26 +314,26 @@ update() {
 		this.air_.AirRot.z = Mod360(ACBnew+360); // 270 to 90
 		this.air_.AirObj.rotation.z = -this.air_.AirRot.z*this.DegRad;
 	}
-	this.air_.AirRot.z+= this.air_.ShpBnk; // Add Ship Bank
+	this.air_.AirRot.z += this.air_.ShpBnk; // Add Ship Bank
 	// 3. COMPUTE MAP SPEED ----------------------------------------------------
 	// Inputs:	this.air_.SpdMPF, ACThrG, ACPtch, ACHead, this.air_.MapPos
 	// Results:	this.air_.SpdKPH, PSpdZV, PSpdYV, ACPtch, this.air_.MapSpd, this.air_.MapPos
 	// a. Compute Speed
-	this.air_.SpdMPF = this.air_.SpdMPF+ACThrG; // ### GrdFlg: eliminated gravity from ACThrG and add brakes
+	this.air_.SpdMPF += ACThrG; // ### GrdFlg: eliminated gravity from ACThrG and add brakes
 	if (this.air_.SpdMPF <= 0) this.air_.SpdMPF = 0.0001; // Set Minimum Speed to avoid division by zero  211031
 	this.air_.SpdKPH = this.air_.SpdMPF*3.6/this.air_.DLTime;	// (KPH)
 	this.air_.SpdMPS = this.air_.SpdKPH/3.6;	// (MPS)
 	// b. Adjust ACP for Gravity
-	this.air_.AirRot.x = this.air_.AirRot.x-GrvACD; // ### GrdFlg: GrvACD = 0
+	this.air_.AirRot.x +- GrvACD; // ### GrdFlg: GrvACD = 0
 	if (this.air_.AirRot.x < -90) this.air_.AirRot.x = -90;	// Prevents you from pitching back up
 	this.air_.AirObj.rotation.x = this.air_.AirRot.x*this.DegRad;
 	// c. Compute Map Speed	
 	this.air_.MapSpd = new Spherical(this.air_.SpdMPF,(90-this.air_.AirRot.x)*DegRad,Mod360(this.air_.AirRot.y)*DegRad);
 	this.air_.MapSpd = new Vector3().setFromSpherical(this.air_.MapSpd);
 	// d. Compute Map Position
-	this.air_.MapPos.z = this.air_.MapPos.z+this.air_.MapSpd.z;
-	this.air_.MapPos.y = this.air_.MapPos.y+this.air_.MapSpd.y;
-	this.air_.MapPos.x = this.air_.MapPos.x+this.air_.MapSpd.x;
+	this.air_.MapPos.z += this.air_.MapSpd.z;
+	this.air_.MapPos.y += this.air_.MapSpd.y;
+	this.air_.MapPos.x += this.air_.MapSpd.x;
 	// Store XS, YP, ZS
 	this.air_.MapSPS.x = this.air_.MapSpd.x;
 	this.air_.MapSPS.y = this.air_.MapPos.y;
