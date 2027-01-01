@@ -174,8 +174,8 @@ function loadAirInt(air_,vxr_,anm_,gen_) {
 		let geoAtI = new SphereGeometry(0.03,32,16);
 		geoAtI.rotateY(-90*DegRad);
 		geoAtI.rotateX(-12.5*DegRad);
-		let matAtI = new MeshBasicNodeMaterial({colorNode: texture(AtITxt)});
-		gau_.AtIMsh = new Mesh(geoAtI, matAtI);
+		let matAtI = new MeshBasicNodeMaterial({colorNode: texture(gau_.AtITxt)});
+		gau_.AtIMsh = new Mesh(geoAtI,matAtI);
 		gau_.AtIMsh.receiveShadow = true;
 		panel.add(gau_.AtIMsh);
 		gau_.AtIMsh.position.copy(gau_.AtIPos);
