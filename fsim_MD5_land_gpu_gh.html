@@ -8,9 +8,9 @@
 *
 ********************************************************************************
 
-Copyright 2017-26, Phil Crowther <phil@philcrowther.com>
+Copyright 2017-27, Phil Crowther <phil@philcrowther.com>
 Licensed under a Creative Commons Attribution-NonCommercial-ShareAlike 3.0 Unported License.
-Version dated 28 Dec 2026
+Version dated 1 Jan 2027
 
 A flight simulation of an animated helicopter model over procedural land using WebGPU
 
@@ -98,6 +98,8 @@ import {color,float,texture} from "three/tsl";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import Stats from "three/addons/libs/stats.module.js";
 // Special Modules
+import {loadAirExt,loadAirInt,
+	} from "https://PhilCrowther.github.io/Aviation/jsm/AnimMD5.js";
 import {PointerLockControls,	// three.js modified
 		initCamera,moveCamera,	// camera
 	} from "https://PhilCrowther.github.io/Aviation/jsm/Controls.js";
@@ -472,6 +474,7 @@ let vxrFNm = "md5_int.glb"; // Name of airplane model file (rotated blender file
 let	anmfps = 24;				// Blender FPS (used by Main Program and all modules (used by Objects.js)
 //	Animation Positions (all range from 0 to 360 with center at 180)
 let anm_ = {
+		anmfps: anmfps,
 		pitprp: 180,			// Main Rotor - Pitch
 		bnkprp: 180,			// Main Rotor - Bank
 		spnprp: 180,			// Main Rotor - Spin
@@ -498,22 +501,18 @@ let vxr_ = {
 	}
 
 //- Instruments ----------------//----------------------------------------------
-let AtISrc = "https://PhilCrowther.github.io/Aviation//panels/textures/gau_ATI_sphere.png";
-let AtITxt;
-//- Panel
-//let panel = new THREE.Mesh(new THREE.BoxGeometry(.01,.01,.01), new THREE.MeshBasicMaterial({color: 0xff0000}));
-	let panel = new THREE.Object3D();
-	panel.position.set(0,0,-1.43);		// Gauge positions relative to panel position
-	air_.AirObj.add(panel);
-//- Pointers
+
+//- Gauges and Pointers
 let GauPos = 0.1;									// Gauge Model - Default Z Position
 let gau_ = {
+		panel: new THREE.Object3D(),
 		// Speed
 		SpdPos: new THREE.Vector3(-0.226,0.1475,GauPos), // Model: XYZ Pos
 		SpdXYZ: new THREE.Vector3(0,0.025,0),			// Model: Ptr Length
 		SpdPtr: 0,									// Pointer Address
 		// Atitude Indicator
 		AtIPos: new THREE.Vector3(-0.1,0.1,-0.05), // Model: XYZ Pos
+		AtITxt: "https://PhilCrowther.github.io/Aviation//panels/textures/gau_ATI_sphere.png",
 		AtIMsh: 0,
 		// Altitude (Small = 10k)
 		AltPos: new THREE.Vector3(-0.067,0.1475,GauPos), // Model: XYZ Pos
@@ -523,19 +522,15 @@ let gau_ = {
 		Al2Pos: new THREE.Vector3(-0.067,0.1475,GauPos), // Model: XYZ Pos
 		Al2XYZ: new THREE.Vector3(0,.025,0),			// Model: Ptr Length
 		Al2Ptr: 0,									// Pointer Address
-		// Turn Coordinator
-//		TrnPos: new THREE.Vector3(-1.45,0.5,GauPos), // Model: XYZ Pos
-//		TrnXYZ: new THREE.Vector3(0,0.3,0),			// Model: Ptr Length
-//		TrnPtr: 0,
-		// Heading
-//		HdgPos: new THREE.Vector3(0,0.5,GauPos), 	// Model: XYZ Pos
-//		HdgXYZ: new THREE.Vector3(0,0.3,0),			// Model: Ptr Length
-//		HdgPtr: 0,									// Pointer Address
 		// VSI
 		VSIPos: new THREE.Vector3(-0.067,0.0600,GauPos), // Model: XYZ Pos
 		VSIXYZ: new THREE.Vector3(-0.025,0,0),			// Model: Ptr Length
 		VSIPtr: 0,									// Pointer Address		
 	}
+
+//- Panel ----------------------//----------------------------------------------
+	gau_.panel.position.set(0,0,-1.43);		// Gauge positions relative to panel position
+	air_.AirObj.add(gau_.panel);
 
 //- Compass Add-On -------------//----------------------------------------------
 let cmp_ = {
@@ -787,7 +782,7 @@ function WaitScreen() {
 
 function initAll() {
 	initSkyBox(sky_,gen_);		// init SkyBox
-	initAirObj();
+	initMD5Obj();
 	gen_.AltDif = air_.MapPos.y*gen_.AltAdj; // Used by everything
 	initGrdMat(grd_,gen_);
 	grd_.SPS.y = air_.MapPos.y;	// Init Position
@@ -820,7 +815,7 @@ function rendAll() {
 	if (!gen_.PawsOn && gen_.LodFlg && controls.isLocked === true) {
 		moveCamera(cam_,air_,key_,gen_,InpMos);
 		// Move AirObj
-		moveAirObj();
+		moveMD5Obj();
 		// Move Objects
 		grd_.SPS.copy(air_.MapSPS);	// Update Position
 		grids.update(grd_);		// Mode Grid Map
@@ -869,203 +864,13 @@ function moveStatic() {
 *
 *******************************************************************************/
 
-//= LOAD AIRPLANE ==============//==============================================
-
-function loadAirObj() {
-	loadAirExt(air_,mxr_,anm_,gen_);
-	loadAirInt(air_,vxr_,anm_,gen_);
-	// Attitude Indicator
-	gen_.txtrLd.load(AtISrc, function(texture) {
-		texture.format = THREE.RGBAFormat;
-		texture.magFilter = THREE.LinearFilter;
-		texture.minFilter = THREE.LinearMipMapLinearFilter;
-		texture.needsUpdate = true;
-		AtITxt = texture;
-	});
-}
-
-//- LOAD EXTERNAL ==============//==============================================
-
-function loadAirExt(air_,mxr_,anm_,gen_) {
-	gen_.gltfLd.load(mxr_.Src, function (gltf) {
-		gltf.scene.traverse(function (child) {
-			if (child.isMesh) {
-				child.castShadow = true;
-				child.receiveShadow = true;
-			}
-			if (
-				child.name == "int_glass"		||
-				child.name == "int_glass_grn"	||
-				child.name == "ixt_controls"	||
-				child.name == "ixt_seatFL"		||
-				child.name == "ixt_seatFR"		||
-				child.name == "ixt_seatRL"		||
-				child.name == "ixt_seatRR")
-			{
-				child.castShadow = false;
-				child.receiveShadow = false;
-			}
-		});
-		mxr_.Adr = gltf.scene;
-		mxr_.Adr.rotation.order = "YXZ";
-		// Animations ----------------------------------------------------------
-		// Main Rotor - Bank
-		let clip = THREE.AnimationClip.findByName(gltf.animations, "rotor_bankAction");
-		mxr_.RtrK = new THREE.AnimationMixer(mxr_.Adr);
-		let actun = mxr_.RtrK.clipAction(clip);
-		actun.play();
-		if (mxr_.RtrK) mxr_.RtrK.setTime(anm_.bnkprp/anmfps);
-		// Main Rotor - Pitch
-		clip = THREE.AnimationClip.findByName(gltf.animations, "rotor_pitchAction");
-		mxr_.RtrP = new THREE.AnimationMixer(mxr_.Adr);
-		actun = mxr_.RtrP.clipAction(clip);
-		actun.play();
-		if (mxr_.RtrP) mxr_.RtrP.setTime(anm_.pitprp/anmfps);
-		// Main Rotor - Blades
-		clip = THREE.AnimationClip.findByName(gltf.animations, "rotor_bladesAction");
-		mxr_.RtrB = new THREE.AnimationMixer(mxr_.Adr);
-		actun = mxr_.RtrB.clipAction(clip);
-		actun.play();
-		if (mxr_.RtrB) mxr_.RtrB.setTime(anm_.spnprp/anmfps);
-		// Main Rotor - Vertical
-		clip = THREE.AnimationClip.findByName(gltf.animations, "rotor_hubAction");
-		mxr_.RtrV = new THREE.AnimationMixer(mxr_.Adr);
-		actun = mxr_.RtrV.clipAction(clip);
-		actun.play();
-		if (mxr_.RtrV) mxr_.RtrV.setTime(anm_.spnprp/anmfps);	
-		// Tail Rotor
-		clip = THREE.AnimationClip.findByName(gltf.animations, "rotor_tailAction");
-		mxr_.RtrT = new THREE.AnimationMixer(mxr_.Adr);
-		actun = mxr_.RtrT.clipAction(clip);
-		actun.play();
-		if (mxr_.RtrT) mxr_.RtrT.setTime(anm_.spnrtr/anmfps);
-		//- Save
-		air_.AirObj.add(mxr_.Adr);
-		mxr_.Adr.visible = true;
-	});
-}
-
-//- LOAD INTERNAL ==============//==============================================
-
-function loadAirInt(air_,vxr_,anm_,gen_) {
-	gen_.gltfLd.load(vxr_.Src, function (gltf) {
-		gltf.scene.traverse(function (child) {
-			if (child.isMesh) {
-				child.castShadow = true;
-				child.receiveShadow = true;
-			}
-			if (
-				child.name == "int_glass"		||
-				child.name == "int_glass_grn"	||
-				child.name == "ixt_controls"	||
-				child.name == "ixt_seatsL"		||
-				child.name == "ixt_seatsR"
-				)
-			{
-				child.castShadow = false;
-				child.receiveShadow = false;
-			}
-		});
-		vxr_.Adr = gltf.scene;
-		vxr_.Adr.rotation.order = "YXZ";
-		// Animations ----------------------------------------------------------
-		// Main Rotor - Bank
-		let clip = THREE.AnimationClip.findByName(gltf.animations, "rotor_bankAction");
-		vxr_.RtrK = new THREE.AnimationMixer(vxr_.Adr);
-		let actun = vxr_.RtrK.clipAction(clip);
-		actun.play();
-		if (vxr_.RtrK) vxr_.RtrK.setTime(anm_.bnkprp/anmfps);
-		// Main Rotor - Pitch
-		clip = THREE.AnimationClip.findByName(gltf.animations, "rotor_pitchAction");
-		vxr_.RtrP = new THREE.AnimationMixer(vxr_.Adr);
-		actun = vxr_.RtrP.clipAction(clip);
-		actun.play();
-		if (vxr_.RtrP) vxr_.RtrP.setTime(anm_.pitprp/anmfps);
-		// Main Rotor - Blades
-		clip = THREE.AnimationClip.findByName(gltf.animations, "rotor_bladesAction");
-		vxr_.RtrB = new THREE.AnimationMixer(vxr_.Adr);
-		actun = vxr_.RtrB.clipAction(clip);
-		actun.play();
-		if (vxr_.RtrB) vxr_.RtrB.setTime(anm_.spnprp/anmfps);
-		// Main Rotor - Vertical
-		clip = THREE.AnimationClip.findByName(gltf.animations, "rotor_hubAction");
-		vxr_.RtrV = new THREE.AnimationMixer(vxr_.Adr);
-		actun = vxr_.RtrV.clipAction(clip);
-		actun.play();
-		if (vxr_.RtrV) vxr_.RtrV.setTime(anm_.spnprp/anmfps);	
-		//- Save
-		air_.AirObj.add(vxr_.Adr);
-		vxr_.Adr.visible = false;
-		// Attitude Indicator
-		let geoAtI = new THREE.SphereGeometry(0.03,32,16);
-		geoAtI.rotateY(-90*DegRad);
-		geoAtI.rotateX(-12.5*DegRad);
-		let matAtI = new THREE.MeshBasicNodeMaterial({colorNode: texture(AtITxt)});
-//		let matAtI = new THREE.MeshLambertNodeMaterial({colorNode: texture(AtITxt)});
-		gau_.AtIMsh = new THREE.Mesh(geoAtI, matAtI);
-		gau_.AtIMsh.receiveShadow = true;
-		panel.add(gau_.AtIMsh);
-		gau_.AtIMsh.position.copy(gau_.AtIPos);
-		gau_.AtIMsh.rotation.order = "YXZ";
-		// Gauge Pointers
-		gau_.SpdPtr = makeLines(gau_.SpdXYZ,gau_.SpdPos);
-		panel.add(gau_.SpdPtr);
-		gau_.AltPtr = makeLines(gau_.AltXYZ,gau_.AltPos);
-		panel.add(gau_.AltPtr);
-		gau_.Al2Ptr = makeLines(gau_.Al2XYZ,gau_.Al2Pos);
-		panel.add(gau_.Al2Ptr);
-//		gau_.TrnPtr = makeLines(gau_.TrnXYZ,gau_.TrnPos);
-//		panel.add(gau_.TrnPtr);
-//		gau_.HdgPtr = makeLines(gau_.HdgXYZ,gau_.HdgPos);
-//		panel.add(gau_.HdgPtr);
-		gau_.VSIPtr = makeLines(gau_.VSIXYZ,gau_.VSIPos);
-		panel.add(gau_.VSIPtr);
-		// Load and Attach External Objects
-		loadCompass()
-	});
-}
-
-//- MAKE INSTRUMENT POINTERS ------//-------------------------------------------
-
-function makeLines(LinXYZ,LinPos) {
-	let airmat = new THREE.LineBasicNodeMaterial({colorNode: color("white")});
-	let points = [];
-	points.push(new THREE.Vector3(0,0,0));
-	points.push(LinXYZ);
-	let geometry = new THREE.BufferGeometry().setFromPoints(points);
-	let line = new THREE.Line(geometry,airmat);
-	line.receiveShadow = true;
-	line.position.copy(LinPos);
-	return line;
-}
-
-//- COMPASS --------------------//----------------------------------------------
-
-function loadCompass() {
-	gen_.gltfLd.load(cmp_.FNm, function (gltf) {
-		cmp_.Adr = gltf.scene;
-		cmp_.Adr.rotation.order = "YXZ";
-//		cmp_.Adr.position.set(cmp_.Pos);
-		cmp_.Adr.position.z = cmp_.Pos.z;
-		cmp_.Adr.position.y = cmp_.Pos.y;
-		// Animations ----------------------------------------------------------
-		let clip = THREE.AnimationClip.findByName(gltf.animations, "compass_wheelAction");
-		cmp_.Anm = new THREE.AnimationMixer(cmp_.Adr);
-		let actun = cmp_.Anm.clipAction(clip);
-		actun.play();
-		if (cmp_.Anm) cmp_.Anm.setTime(air_.AirRot.y/anmfps);
-		// Attach to Internal Model
-		vxr_.Adr.add(cmp_.Adr);
-	});
-}
-
 //= INIT =======================//==============================================
-function initAirObj() {
-	initFlight();				// initalize variables
+function initMD5Obj() {
+	initFlight();				// initalize Flight Module
 }
 
 //= MOVE =======================//==============================================
-function moveAirObj() {
+function moveMD5Obj() {
 	// Pitch ...................................................................
 	let PitDif = InpMos.y * air_.PYBmul.x + InpACP;	
 	// Add Delay
@@ -1100,31 +905,48 @@ function moveAirObj() {
 	air_.RotDif.y = InpYaw;
 	// Compute Rotation and Vectors
 	moveFlight();
+	moveAirObj(air_,mxr_,vxr_,anm_,cmp_,cam_);
+}
+
+/*******************************************************************************
+*
+*	ANIMMD5 MODULE
+*
+*******************************************************************************/
+
+//= LOAD AIRPLANE ==============//==============================================
+
+function loadAirObj() {
+	loadAirExt(air_,mxr_,anm_,gen_);
+	loadAirInt(air_,vxr_,anm_,gen_,gau_,cmp_);
+}
+
+function moveAirObj(air_,mxr_,vxr_,anm_,cmp_,cam_) {
 	//- Animations -------------------------------------------------------------
 	moveAirCom(air_,anm_);
 	if (!cam_.CamFlg) { 		// External View
 		// Rotors - Speed
-		if (mxr_.RtrB) mxr_.RtrB.setTime(anm_.spnprp/anmfps); // Main Rotor Blades
-		if (mxr_.RtrV) mxr_.RtrV.setTime(anm_.spnprp/anmfps); // Main Rotor Hub
-		if (mxr_.RtrT) mxr_.RtrT.setTime(anm_.spnprp/anmfps); // Tail Rotor
+		if (mxr_.RtrB) mxr_.RtrB.setTime(anm_.spnprp/anm_.anmfps); // Main Rotor Blades
+		if (mxr_.RtrV) mxr_.RtrV.setTime(anm_.spnprp/anm_.anmfps); // Main Rotor Hub
+		if (mxr_.RtrT) mxr_.RtrT.setTime(anm_.spnprp/anm_.anmfps); // Tail Rotor
 		// Main Rotor Blades - Pitch
-		if (mxr_.RtrP) mxr_.RtrP.setTime(anm_.pitprp/anmfps);
+		if (mxr_.RtrP) mxr_.RtrP.setTime(anm_.pitprp/anm_.anmfps);
 		// Main Rotor Blades - Bank
-		if (mxr_.RtrK) mxr_.RtrK.setTime(anm_.bnkprp/anmfps);
+		if (mxr_.RtrK) mxr_.RtrK.setTime(anm_.bnkprp/anm_.anmfps);
 	}
 	if (cam_.CamFlg) { 			// Internal View
 		// Rotors - Speed
-		if (vxr_.RtrB) vxr_.RtrB.setTime(anm_.spnprp/anmfps); // Main Rotor Blades
-		if (vxr_.RtrV) vxr_.RtrV.setTime(anm_.spnprp/anmfps); // Main Rotor Hub
+		if (vxr_.RtrB) vxr_.RtrB.setTime(anm_.spnprp/anm_.anmfps); // Main Rotor Blades
+		if (vxr_.RtrV) vxr_.RtrV.setTime(anm_.spnprp/anm_.anmfps); // Main Rotor Hub
 		// Main Rotor Blades - Pitch
-		if (vxr_.RtrP) vxr_.RtrP.setTime(anm_.pitprp/anmfps);
+		if (vxr_.RtrP) vxr_.RtrP.setTime(anm_.pitprp/anm_.anmfps);
 		// Main Rotor Blades - Bank
-		if (vxr_.RtrK) vxr_.RtrK.setTime(anm_.bnkprp/anmfps);
+		if (vxr_.RtrK) vxr_.RtrK.setTime(anm_.bnkprp/anm_.anmfps);
 		// Compass
-		if (cmp_.Anm) cmp_.Anm.setTime(air_.AirRot.y/anmfps);
+		if (cmp_.Anm) cmp_.Anm.setTime(air_.AirRot.y/anm_.anmfps);
 	}
 	//- Instruments ------------------------------------------------------------
-	if (cam_.CamFlg) chngInst();
+	if (cam_.CamFlg) chngInst(air_,gau_,tim_);
 }
 
 //- MOVE COMMON ANIMATION ------//----------------------------------------------
@@ -1173,7 +995,7 @@ function moveAirCom(air_,anm_) {
 }
 
 //- INSTRUMENTS
-function chngInst() {
+function chngInst(air_,gau_,tim_) {
 	// 1. AirSpeed
 //	let Spd = air_.SpdKPH*Km2Mil;
 	let Spd = air_.SpdKPH*0.539957;		// Convert KPH to Knots
@@ -1202,16 +1024,6 @@ function chngInst() {
 	let Al2 = air_.MapPos.y*Mtr2Ft/1000;
 	let Al2D = -Mod360(Al2*360)*DegRad;
 	gau_.Al2Ptr.rotation.set(0,0,Al2D);
-	// 4. Turn Coordinator
-//	let Trn = air_.HdgDif;
-//	if (Trn > 7.5) Trn = 7.5;
-//	if (Trn < -7.5) Trn = -7.5;
-//	let TrnD = -(Trn*1296/180)*DegRad;		// Std Rate = 3 deg/sec
-//	gau_.TrnPtr.rotation.set(0,0,TrnD);		
-	// 5. Heading
-//	let Hdg = air_.AirRot.y;
-//	let HdgD =-Hdg*DegRad;
-//	gau_.HdgPtr.rotation.set(0,0,HdgD);
 	// 6. VSI
 	let VSI = air_.MapSpd.y*Mtr2Ft*60/tim_.DLTime;	// Vertical Speed (fpm)
 	if (VSI > 3000) VSI = 3000;
@@ -1388,9 +1200,9 @@ function landFlight(MinAlt) {
 	//
 	air_.AirObj.rotation.z = air_.AirObj.rotation.x = 0;	
 	// Main Rotor Blades - Pitch
-	if (mxr_.RtrP) mxr_.RtrP.setTime(180/anmfps);
+	if (mxr_.RtrP) mxr_.RtrP.setTime(180/anm_.anmfps);
 	// Main Rotor Blades - Bank
-	if (mxr_.RtrK) mxr_.RtrK.setTime(180/anmfps);
+	if (mxr_.RtrK) mxr_.RtrK.setTime(180/anm_.anmfps);
 	if (air_.GrdFlg) {
 		sunLight.shadow.camera.far = sky_.SunDst+20; // Out to Deck Edge
 		sunLight.shadow.camera.updateProjectionMatrix();
