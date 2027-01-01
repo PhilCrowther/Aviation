@@ -98,7 +98,7 @@ import {color,float,texture} from "three/tsl";
 import {GLTFLoader} from "three/addons/loaders/GLTFLoader.js";
 import Stats from "three/addons/libs/stats.module.js";
 // Special Modules
-import {loadAirExt,loadAirInt,
+import {loadAirExt,loadAirInt,moveAirObj,
 	} from "https://PhilCrowther.github.io/Aviation/jsm/AnimMD5.js";
 import {PointerLockControls,	// three.js modified
 		initCamera,moveCamera,	// camera
@@ -864,9 +864,15 @@ function moveStatic() {
 *
 *******************************************************************************/
 
+//= LOAD ========================//=============================================
+function loadAirObj() {
+	loadAirExt(air_,mxr_,anm_,gen_);			// AnimMD5 Module
+	loadAirInt(air_,vxr_,anm_,gen_,gau_,cmp_);	// AnimMD5 Module
+}
+
 //= INIT =======================//==============================================
 function initMD5Obj() {
-	initFlight();				// initalize Flight Module
+	initFlight();				// Flight Module
 }
 
 //= MOVE =======================//==============================================
@@ -904,132 +910,8 @@ function moveMD5Obj() {
 	// Input Yaw ...............................................................
 	air_.RotDif.y = InpYaw;
 	// Compute Rotation and Vectors
-	moveFlight();
-	moveAirObj(air_,mxr_,vxr_,anm_,cmp_,cam_);
-}
-
-/*******************************************************************************
-*
-*	ANIMMD5 MODULE
-*
-*******************************************************************************/
-
-//= LOAD AIRPLANE ==============//==============================================
-
-function loadAirObj() {
-	loadAirExt(air_,mxr_,anm_,gen_);
-	loadAirInt(air_,vxr_,anm_,gen_,gau_,cmp_);
-}
-
-function moveAirObj(air_,mxr_,vxr_,anm_,cmp_,cam_) {
-	//- Animations -------------------------------------------------------------
-	moveAirCom(air_,anm_);
-	if (!cam_.CamFlg) { 		// External View
-		// Rotors - Speed
-		if (mxr_.RtrB) mxr_.RtrB.setTime(anm_.spnprp/anm_.anmfps); // Main Rotor Blades
-		if (mxr_.RtrV) mxr_.RtrV.setTime(anm_.spnprp/anm_.anmfps); // Main Rotor Hub
-		if (mxr_.RtrT) mxr_.RtrT.setTime(anm_.spnprp/anm_.anmfps); // Tail Rotor
-		// Main Rotor Blades - Pitch
-		if (mxr_.RtrP) mxr_.RtrP.setTime(anm_.pitprp/anm_.anmfps);
-		// Main Rotor Blades - Bank
-		if (mxr_.RtrK) mxr_.RtrK.setTime(anm_.bnkprp/anm_.anmfps);
-	}
-	if (cam_.CamFlg) { 			// Internal View
-		// Rotors - Speed
-		if (vxr_.RtrB) vxr_.RtrB.setTime(anm_.spnprp/anm_.anmfps); // Main Rotor Blades
-		if (vxr_.RtrV) vxr_.RtrV.setTime(anm_.spnprp/anm_.anmfps); // Main Rotor Hub
-		// Main Rotor Blades - Pitch
-		if (vxr_.RtrP) vxr_.RtrP.setTime(anm_.pitprp/anm_.anmfps);
-		// Main Rotor Blades - Bank
-		if (vxr_.RtrK) vxr_.RtrK.setTime(anm_.bnkprp/anm_.anmfps);
-		// Compass
-		if (cmp_.Anm) cmp_.Anm.setTime(air_.AirRot.y/anm_.anmfps);
-	}
-	//- Instruments ------------------------------------------------------------
-	if (cam_.CamFlg) chngInst(air_,gau_,tim_);
-}
-
-//- MOVE COMMON ANIMATION ------//----------------------------------------------
-
-function moveAirCom(air_,anm_) {
-	// Rotors - Speed
-	anm_.spnprp = Mod360(anm_.spnprp - 33);
-	// Main Rotor Blades - Pitch
-	anm_.pitprp = 180 + air_.AirRot.x * 179 / 5;
-	if (anm_.pitprp > 359) anm_.pitprp = 359; // Limit Max
-	if (anm_.pitprp < 1) anm_.pitprp = 1; // Limit Min
-	air_.RtrAng.x = 5*(anm_.pitprp-180)/180;
-	air_.RtrDif.x = air_.RtrAng.x - air_.RtrOld.x;
-	air_.RtrOld.x = air_.RtrAng.x;
-	// Pitch - exclude first 5 degrees
-	let PitDfR = PoM360(air_.RtrAng.x);
-	if (PitDfR > 0) {
-		PitDfR = PitDfR - 5;
-		if (PitDfR < 0) PitDfR = 0;
-	}
-	if (PitDfR < 0) {
-		PitDfR = PitDfR + 5;
-		if (PitDfR > 0) PitDfR = 0;
-	}
-	air_.AirObj.rotation.x = Mod360(air_.AirObj.rotation.x * RadDeg - PitDfR) * DegRad; // Bank
-	
-	// Main Rotor Blades - Bank
-	anm_.bnkprp = 180 + PoM360(air_.AirRot.z) * 179 / 5;
-	if (anm_.bnkprp > 359) anm_.bnkprp = 359; // Limit Max
-	if (anm_.bnkprp < 1) anm_.bnkprp = 1; // Limit Min
-	air_.RtrAng.z = 5*(anm_.bnkprp-180)/180;
-	air_.RtrDif.z = air_.RtrAng.z - air_.RtrOld.z;
-	air_.RtrOld.z = air_.RtrAng.z;
-		
-	// Bank - exclude first 5 degrees
-	let BnkDfR = PoM360(air_.RtrAng.z);
-	if (BnkDfR > 0) {
-		BnkDfR = BnkDfR - 5;
-		if (BnkDfR < 0) BnkDfR = 0;
-	}
-	if (BnkDfR < 0) {
-		BnkDfR = BnkDfR + 5;
-		if (BnkDfR > 0) BnkDfR = 0;
-	}
-	air_.AirObj.rotation.z = Mod360(air_.AirObj.rotation.z * RadDeg + 360 - BnkDfR) * DegRad; // Bank
-}
-
-//- INSTRUMENTS
-function chngInst(air_,gau_,tim_) {
-	// 1. AirSpeed
-//	let Spd = air_.SpdKPH*Km2Mil;
-	let Spd = air_.SpdKPH*0.539957;		// Convert KPH to Knots
-	// deg = -(d0+(s1-s0)*(d1-d0)/(s1-s0))
-	// 020 kts = -010 deg; deg =      -spd     *10/20 Rate 1
-	// 040 kts = -045 deg; deg = -010-(spd-020)*35/20 Rate 2
-	// 060 kts = -095 deg; deg = -045-(spd-040)*50/20 Rate 3
-	// 080 kts = -147 deg; deg = -095-(spd-060)*52/20
-	// 100 kts = -197 deg; deg = -147-(spd-080)*50/20
-	// 120 kts = -247 deg;					   *50/20
-	// 140 kts = -297 deg;					   *50/20
-	// 160 kts = -347 deg;					   *50/20
-	let SpdD = -Spd*10/20;	// Spd = 0-20
-	if (Spd>40) SpdD = -(45+(Spd-40)*50/20); // Spd = 40-160
-	else if (Spd>20) SpdD = -(10+(Spd-20)*35/20); // Spd = 20-40
-	SpdD = SpdD*DegRad;
-	gau_.SpdPtr.rotation.set(0,0,SpdD)
-	// 2. Attitude Indicator
-	gau_.AtIMsh.rotation.x = air_.AirRot.x * DegRad;
-	gau_.AtIMsh.rotation.z = (air_.AirRot.z+5) * DegRad;
-	gau_.AtIMsh.rotation.y = -21 * DegRad;
-	// 3. Altimeter
-	let Alt = air_.MapPos.y*Mtr2Ft/10000;
-	let AltD = -Mod360(Alt*360)*DegRad;
-	gau_.AltPtr.rotation.set(0,0,AltD);
-	let Al2 = air_.MapPos.y*Mtr2Ft/1000;
-	let Al2D = -Mod360(Al2*360)*DegRad;
-	gau_.Al2Ptr.rotation.set(0,0,Al2D);
-	// 6. VSI
-	let VSI = air_.MapSpd.y*Mtr2Ft*60/tim_.DLTime;	// Vertical Speed (fpm)
-	if (VSI > 3000) VSI = 3000;
-	if (VSI < -3000) VSI = -3000;
-	let VSID = -(VSI*180/3000)*DegRad;
-	gau_.VSIPtr.rotation.set(0,0,VSID);	
+	moveFlight();				// Flight Module
+	moveAirObj(air_,mxr_,vxr_,anm_,gau_,cmp_,cam_,tim_); // AnimMD5 Module
 }
 
 /*******************************************************************************
@@ -1037,6 +919,8 @@ function chngInst(air_,gau_,tim_) {
 *	FLIGHT MODULE
 *
 *******************************************************************************/
+
+//= INIT =======================//==============================================
 
 function initFlight() {
 	air_.AirObj.rotation.order = "YXZ";
