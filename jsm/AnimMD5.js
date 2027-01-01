@@ -245,7 +245,7 @@ function loadCompass(air_,vxr_,anm_,gen_,cmp_) {
 
 //= MOVE AIR OBJECT ============//==============================================
 
-function moveAirObj(air_,mxr_,vxr_,anm_,cam_) {
+function moveAirObj(air_,mxr_,vxr_,anm_,cmp_,cam_) {
 	//- Animations -------------------------------------------------------------
 	moveAirCom(air_,anm_);
 	if (!cam_.CamFlg) { 		// External View
@@ -270,7 +270,7 @@ function moveAirObj(air_,mxr_,vxr_,anm_,cam_) {
 		if (cmp_.Anm) cmp_.Anm.setTime(air_.AirRot.y/anm_.anmfps);
 	}
 	//- Instruments ------------------------------------------------------------
-	if (cam_.CamFlg) chngInst();
+	if (cam_.CamFlg) chngInst(air_,gau_,tim_);
 }
 
 //- MOVE COMMON ANIMATION ------//----------------------------------------------
@@ -319,7 +319,7 @@ function moveAirCom(air_,anm_) {
 }
 
 //- INSTRUMENTS
-function chngInst() {
+function chngInst(air_,gau_,tim_) {
 	// 1. AirSpeed
 //	let Spd = air_.SpdKPH*Km2Mil;
 	let Spd = air_.SpdKPH*0.539957;		// Convert KPH to Knots
@@ -348,16 +348,6 @@ function chngInst() {
 	let Al2 = air_.MapPos.y*Mtr2Ft/1000;
 	let Al2D = -Mod360(Al2*360)*DegRad;
 	gau_.Al2Ptr.rotation.set(0,0,Al2D);
-	// 4. Turn Coordinator
-//	let Trn = air_.HdgDif;
-//	if (Trn > 7.5) Trn = 7.5;
-//	if (Trn < -7.5) Trn = -7.5;
-//	let TrnD = -(Trn*1296/180)*DegRad;		// Std Rate = 3 deg/sec
-//	gau_.TrnPtr.rotation.set(0,0,TrnD);		
-	// 5. Heading
-//	let Hdg = air_.AirRot.y;
-//	let HdgD =-Hdg*DegRad;
-//	gau_.HdgPtr.rotation.set(0,0,HdgD);
 	// 6. VSI
 	let VSI = air_.MapSpd.y*Mtr2Ft*60/tim_.DLTime;	// Vertical Speed (fpm)
 	if (VSI > 3000) VSI = 3000;
@@ -365,6 +355,7 @@ function chngInst() {
 	let VSID = -(VSI*180/3000)*DegRad;
 	gau_.VSIPtr.rotation.set(0,0,VSID);	
 }
+
 
 /*******************************************************************************
 *
