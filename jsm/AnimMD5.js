@@ -174,7 +174,7 @@ function loadAirInt(air_,vxr_,anm_,gen_,gau_,cmp_) {
 		air_.AirObj.add(vxr_.Adr);
 		vxr_.Adr.visible = false;
 		// Attitude Indicator
-		loadATItxt(gen_,gau_);
+		loadAtITxt(gen_,gau_);
 		// Gauge Pointers
 		gau_.SpdPtr = makeLines(gau_.SpdXYZ,gau_.SpdPos);
 		gau_.panel.add(gau_.SpdPtr);
