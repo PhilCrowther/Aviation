@@ -87,31 +87,31 @@ function loadAirExt(air_,mxr_,anm_,gen_) {
 		mxr_.RtrK = new AnimationMixer(mxr_.Adr);
 		let actun = mxr_.RtrK.clipAction(clip);
 		actun.play();
-		if (mxr_.RtrK) mxr_.RtrK.setTime(anm_.bnkprp/anmfps);
+		if (mxr_.RtrK) mxr_.RtrK.setTime(anm_.bnkprp/anm_.anmfps);
 		// Main Rotor - Pitch
 		clip = AnimationClip.findByName(gltf.animations, "rotor_pitchAction");
 		mxr_.RtrP = new AnimationMixer(mxr_.Adr);
 		actun = mxr_.RtrP.clipAction(clip);
 		actun.play();
-		if (mxr_.RtrP) mxr_.RtrP.setTime(anm_.pitprp/anmfps);
+		if (mxr_.RtrP) mxr_.RtrP.setTime(anm_.pitprp/anm_.anmfps);
 		// Main Rotor - Blades
 		clip = AnimationClip.findByName(gltf.animations, "rotor_bladesAction");
 		mxr_.RtrB = new AnimationMixer(mxr_.Adr);
 		actun = mxr_.RtrB.clipAction(clip);
 		actun.play();
-		if (mxr_.RtrB) mxr_.RtrB.setTime(anm_.spnprp/anmfps);
+		if (mxr_.RtrB) mxr_.RtrB.setTime(anm_.spnprp/anm_.anmfps);
 		// Main Rotor - Vertical
 		clip = AnimationClip.findByName(gltf.animations, "rotor_hubAction");
 		mxr_.RtrV = new AnimationMixer(mxr_.Adr);
 		actun = mxr_.RtrV.clipAction(clip);
 		actun.play();
-		if (mxr_.RtrV) mxr_.RtrV.setTime(anm_.spnprp/anmfps);	
+		if (mxr_.RtrV) mxr_.RtrV.setTime(anm_.spnprp/anm_.anmfps);	
 		// Tail Rotor
 		clip = AnimationClip.findByName(gltf.animations, "rotor_tailAction");
 		mxr_.RtrT = new AnimationMixer(mxr_.Adr);
 		actun = mxr_.RtrT.clipAction(clip);
 		actun.play();
-		if (mxr_.RtrT) mxr_.RtrT.setTime(anm_.spnrtr/anmfps);
+		if (mxr_.RtrT) mxr_.RtrT.setTime(anm_.spnrtr/anm_.anmfps);
 		//- Save
 		air_.AirObj.add(mxr_.Adr);
 		mxr_.Adr.visible = true;
@@ -148,25 +148,25 @@ function loadAirInt(air_,vxr_,anm_,gen_) {
 		vxr_.RtrK = new AnimationMixer(vxr_.Adr);
 		let actun = vxr_.RtrK.clipAction(clip);
 		actun.play();
-		if (vxr_.RtrK) vxr_.RtrK.setTime(anm_.bnkprp/anmfps);
+		if (vxr_.RtrK) vxr_.RtrK.setTime(anm_.bnkprp/anm_.anmfps);
 		// Main Rotor - Pitch
 		clip = AnimationClip.findByName(gltf.animations, "rotor_pitchAction");
 		vxr_.RtrP = new AnimationMixer(vxr_.Adr);
 		actun = vxr_.RtrP.clipAction(clip);
 		actun.play();
-		if (vxr_.RtrP) vxr_.RtrP.setTime(anm_.pitprp/anmfps);
+		if (vxr_.RtrP) vxr_.RtrP.setTime(anm_.pitprp/anm_.anmfps);
 		// Main Rotor - Blades
 		clip = AnimationClip.findByName(gltf.animations, "rotor_bladesAction");
 		vxr_.RtrB = new AnimationMixer(vxr_.Adr);
 		actun = vxr_.RtrB.clipAction(clip);
 		actun.play();
-		if (vxr_.RtrB) vxr_.RtrB.setTime(anm_.spnprp/anmfps);
+		if (vxr_.RtrB) vxr_.RtrB.setTime(anm_.spnprp/anm_.anmfps);
 		// Main Rotor - Vertical
 		clip = AnimationClip.findByName(gltf.animations, "rotor_hubAction");
 		vxr_.RtrV = new AnimationMixer(vxr_.Adr);
 		actun = vxr_.RtrV.clipAction(clip);
 		actun.play();
-		if (vxr_.RtrV) vxr_.RtrV.setTime(anm_.spnprp/anmfps);	
+		if (vxr_.RtrV) vxr_.RtrV.setTime(anm_.spnprp/anm_.anmfps);	
 		//- Save
 		air_.AirObj.add(vxr_.Adr);
 		vxr_.Adr.visible = false;
@@ -226,7 +226,7 @@ function loadCompass() {
 		cmp_.Anm = new AnimationMixer(cmp_.Adr);
 		let actun = cmp_.Anm.clipAction(clip);
 		actun.play();
-		if (cmp_.Anm) cmp_.Anm.setTime(air_.AirRot.y/anmfps);
+		if (cmp_.Anm) cmp_.Anm.setTime(air_.AirRot.y/anm_.anmfps);
 		// Attach to Internal Model
 		vxr_.Adr.add(cmp_.Adr);
 	});
@@ -239,24 +239,24 @@ function moveAirObj(air_,mxr_,vxr_,anm_,cam_) {
 	moveAirCom(air_,anm_);
 	if (!cam_.CamFlg) { 		// External View
 		// Rotors - Speed
-		if (mxr_.RtrB) mxr_.RtrB.setTime(anm_.spnprp/anmfps); // Main Rotor Blades
-		if (mxr_.RtrV) mxr_.RtrV.setTime(anm_.spnprp/anmfps); // Main Rotor Hub
-		if (mxr_.RtrT) mxr_.RtrT.setTime(anm_.spnprp/anmfps); // Tail Rotor
+		if (mxr_.RtrB) mxr_.RtrB.setTime(anm_.spnprp/anm_.anmfps); // Main Rotor Blades
+		if (mxr_.RtrV) mxr_.RtrV.setTime(anm_.spnprp/anm_.anmfps); // Main Rotor Hub
+		if (mxr_.RtrT) mxr_.RtrT.setTime(anm_.spnprp/anm_.anmfps); // Tail Rotor
 		// Main Rotor Blades - Pitch
-		if (mxr_.RtrP) mxr_.RtrP.setTime(anm_.pitprp/anmfps);
+		if (mxr_.RtrP) mxr_.RtrP.setTime(anm_.pitprp/anm_.anmfps);
 		// Main Rotor Blades - Bank
-		if (mxr_.RtrK) mxr_.RtrK.setTime(anm_.bnkprp/anmfps);
+		if (mxr_.RtrK) mxr_.RtrK.setTime(anm_.bnkprp/anm_.anmfps);
 	}
 	if (cam_.CamFlg) { 			// Internal View
 		// Rotors - Speed
-		if (vxr_.RtrB) vxr_.RtrB.setTime(anm_.spnprp/anmfps); // Main Rotor Blades
-		if (vxr_.RtrV) vxr_.RtrV.setTime(anm_.spnprp/anmfps); // Main Rotor Hub
+		if (vxr_.RtrB) vxr_.RtrB.setTime(anm_.spnprp/anm_.anmfps); // Main Rotor Blades
+		if (vxr_.RtrV) vxr_.RtrV.setTime(anm_.spnprp/anm_.anmfps); // Main Rotor Hub
 		// Main Rotor Blades - Pitch
-		if (vxr_.RtrP) vxr_.RtrP.setTime(anm_.pitprp/anmfps);
+		if (vxr_.RtrP) vxr_.RtrP.setTime(anm_.pitprp/anm_.anmfps);
 		// Main Rotor Blades - Bank
-		if (vxr_.RtrK) vxr_.RtrK.setTime(anm_.bnkprp/anmfps);
+		if (vxr_.RtrK) vxr_.RtrK.setTime(anm_.bnkprp/anm_.anmfps);
 		// Compass
-		if (cmp_.Anm) cmp_.Anm.setTime(air_.AirRot.y/anmfps);
+		if (cmp_.Anm) cmp_.Anm.setTime(air_.AirRot.y/anm_.anmfps);
 	}
 	//- Instruments ------------------------------------------------------------
 	if (cam_.CamFlg) chngInst();
