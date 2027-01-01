@@ -193,16 +193,16 @@ function loadAirInt(air_,vxr_,anm_,gen_,gau_,cmp_) {
 function loadAtITxt(gen_,gau_) {
 	// Attitude Indicator
 	gen_.txtrLd.load(gau_.AtITxt,function(txt) {
-		txt.format = THREE.RGBAFormat;
-		txt.magFilter = THREE.LinearFilter;
-		txt.minFilter = THREE.LinearMipMapLinearFilter;
+		txt.format = RGBAFormat;
+		txt.magFilter = LinearFilter;
+		txt.minFilter = LinearMipMapLinearFilter;
 		txt.needsUpdate = true;
 		gau_.AtITxt = txt;
-		let geoAtI = new THREE.SphereGeometry(0.03,32,16);
+		let geoAtI = new SphereGeometry(0.03,32,16);
 		geoAtI.rotateY(-90*DegRad);
 		geoAtI.rotateX(-12.5*DegRad);
-		let matAtI = new THREE.MeshBasicNodeMaterial({colorNode: texture(gau_.AtITxt)});
-		gau_.AtIMsh = new THREE.Mesh(geoAtI, matAtI);
+		let matAtI = new MeshBasicNodeMaterial({colorNode: texture(gau_.AtITxt)});
+		gau_.AtIMsh = new Mesh(geoAtI, matAtI);
 		gau_.AtIMsh.receiveShadow = true;
 		gau_.panel.add(gau_.AtIMsh);
 		gau_.AtIMsh.position.copy(gau_.AtIPos);
