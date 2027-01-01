@@ -43,12 +43,11 @@ import {
 //- CONSTANTS ------------------//----------------------------------------------
 let	DLTime = 1/60;				// Delta Time (1/60 seconds)
 //-	Conversions
+const DegRad = Math.PI/180;		// Convert Degrees to Radians
+const RadDeg = 180/Math.PI;		// Convert Radians to Degrees
 const Ft2Mtr = 0.3048;			// Convert Feet to Meters (exact)
 const Mtr2Ft = 1/Ft2Mtr;		// Meters to Feet
 const Km2Mil = 0.621371;
-//- Variables
-let whlflg = 0;					// If on ground = 1, decreases after take-off
-let whlcir = 0.728735 * 2 * Math.PI; // Wheel Circumference
 
 /*******************************************************************************
 *
