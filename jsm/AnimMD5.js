@@ -25,9 +25,12 @@ import {
 	BufferGeometry,
 	Line,
 	LineBasicNodeMaterial,
+	LinearFilter,
+	LinearMipMapLinearFilter,
 	Mesh,
 	MeshBasicNodeMaterial,
 	PositionalAudio,
+	RGBAFormat,
 	SphereGeometry,
 	Vector3,
 } from 'three';
@@ -171,15 +174,7 @@ function loadAirInt(air_,vxr_,anm_,gen_,gau_,cmp_) {
 		air_.AirObj.add(vxr_.Adr);
 		vxr_.Adr.visible = false;
 		// Attitude Indicator
-		let geoAtI = new SphereGeometry(0.03,32,16);
-		geoAtI.rotateY(-90*DegRad);
-		geoAtI.rotateX(-12.5*DegRad);
-		let matAtI = new MeshBasicNodeMaterial({colorNode: texture(gau_.AtITxt)});
-		gau_.AtIMsh = new Mesh(geoAtI,matAtI);
-		gau_.AtIMsh.receiveShadow = true;
-		gau_.panel.add(gau_.AtIMsh);
-		gau_.AtIMsh.position.copy(gau_.AtIPos);
-		gau_.AtIMsh.rotation.order = "YXZ";
+		loadATItxt(gen_,gau_);
 		// Gauge Pointers
 		gau_.SpdPtr = makeLines(gau_.SpdXYZ,gau_.SpdPos);
 		gau_.panel.add(gau_.SpdPtr);
@@ -190,7 +185,28 @@ function loadAirInt(air_,vxr_,anm_,gen_,gau_,cmp_) {
 		gau_.VSIPtr = makeLines(gau_.VSIXYZ,gau_.VSIPos);
 		gau_.panel.add(gau_.VSIPtr);
 		// Load and Attach External Objects
-		loadCompass(air_,anm_,vxr_,gen_,cmp_)
+		loadCompass(air_,vxr_,anm_,gen_,cmp_);
+	});
+}
+
+//- LOAD ATI ----------------------//-------------------------------------------
+function loadAtITxt(gen_,gau_) {
+	// Attitude Indicator
+	gen_.txtrLd.load(gau_.AtITxt,function(txt) {
+		txt.format = THREE.RGBAFormat;
+		txt.magFilter = THREE.LinearFilter;
+		txt.minFilter = THREE.LinearMipMapLinearFilter;
+		txt.needsUpdate = true;
+		gau_.AtITxt = txt;
+		let geoAtI = new THREE.SphereGeometry(0.03,32,16);
+		geoAtI.rotateY(-90*DegRad);
+		geoAtI.rotateX(-12.5*DegRad);
+		let matAtI = new THREE.MeshBasicNodeMaterial({colorNode: texture(gau_.AtITxt)});
+		gau_.AtIMsh = new THREE.Mesh(geoAtI, matAtI);
+		gau_.AtIMsh.receiveShadow = true;
+		gau_.panel.add(gau_.AtIMsh);
+		gau_.AtIMsh.position.copy(gau_.AtIPos);
+		gau_.AtIMsh.rotation.order = "YXZ";
 	});
 }
 
@@ -210,7 +226,7 @@ function makeLines(LinXYZ,LinPos) {
 
 //- COMPASS --------------------//----------------------------------------------
 
-function loadCompass(air_,anm_,vxr_,gen_,cmp_) {
+function loadCompass(air_,vxr_,anm_,gen_,cmp_) {
 	gen_.gltfLd.load(cmp_.FNm, function (gltf) {
 		cmp_.Adr = gltf.scene;
 		cmp_.Adr.rotation.order = "YXZ";
