@@ -4,9 +4,9 @@
 *
 ********************************************************************************
 
-Copyright 2017-26, Phil Crowther <phil@philcrowther.com>
+Copyright 2017-27, Phil Crowther <phil@philcrowther.com>
 Licensed under a Creative Commons Attribution-NonCommercial-ShareAlike 3.0 Unported License.
-Version dated 31 Dec 2026
+Version dated 1 Jan 2027
 
 @fileoverview
 A three.js class-type module for animating a Sopwith Camel aircraft model
@@ -121,7 +121,7 @@ function loadAirExt(air_,mxr_,anm_,gen_) {
 //= LOAD AIR INTERNAL ==========================================================
 
 //-	Load Airplane Model --------//----------------------------------------------
-function loadAirInt(air_,vxr_,anm_,gen_) {
+function loadAirInt(air_,vxr_,anm_,gen_,gau_) {
 	gen_.gltfLd.load(vxr_.Src, function (gltf) {
 		gltf.scene.traverse(function (child) {
 			if (child.isMesh) {
@@ -187,10 +187,6 @@ function loadAirInt(air_,vxr_,anm_,gen_) {
 		panel.add(gau_.AltPtr);
 		gau_.Al2Ptr = makeLines(gau_.Al2XYZ,gau_.Al2Pos);
 		panel.add(gau_.Al2Ptr);
-//		gau_.TrnPtr = makeLines(gau_.TrnXYZ,gau_.TrnPos);
-//		panel.add(gau_.TrnPtr);
-//		gau_.HdgPtr = makeLines(gau_.HdgXYZ,gau_.HdgPos);
-//		panel.add(gau_.HdgPtr);
 		gau_.VSIPtr = makeLines(gau_.VSIXYZ,gau_.VSIPos);
 		panel.add(gau_.VSIPtr);
 		// Load and Attach External Objects
@@ -218,7 +214,6 @@ function loadCompass() {
 	gen_.gltfLd.load(cmp_.FNm, function (gltf) {
 		cmp_.Adr = gltf.scene;
 		cmp_.Adr.rotation.order = "YXZ";
-//		cmp_.Adr.position.set(cmp_.Pos);
 		cmp_.Adr.position.z = cmp_.Pos.z;
 		cmp_.Adr.position.y = cmp_.Pos.y;
 		// Animations ----------------------------------------------------------
