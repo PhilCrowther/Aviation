@@ -1,12 +1,12 @@
 /*******************************************************************************
 *
-*	ANIM SF1 MODULE
+*	ANIM MD5 MODULE
 *
 ********************************************************************************
 
 Copyright 2017-26, Phil Crowther <phil@philcrowther.com>
 Licensed under a Creative Commons Attribution-NonCommercial-ShareAlike 3.0 Unported License.
-Version dated 14 Oct 2026
+Version dated 31 Dec 2026
 
 @fileoverview
 A three.js class-type module for animating a Sopwith Camel aircraft model
@@ -31,6 +31,7 @@ import {
 	SphereGeometry,
 	Vector3,
 } from 'three';
+import {color,texture} from "three/tsl";
 
 /*******************************************************************************
 *
