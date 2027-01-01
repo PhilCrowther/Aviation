@@ -177,18 +177,18 @@ function loadAirInt(air_,vxr_,anm_,gen_,gau_) {
 		let matAtI = new MeshBasicNodeMaterial({colorNode: texture(gau_.AtITxt)});
 		gau_.AtIMsh = new Mesh(geoAtI,matAtI);
 		gau_.AtIMsh.receiveShadow = true;
-		panel.add(gau_.AtIMsh);
+		gau_.panel.add(gau_.AtIMsh);
 		gau_.AtIMsh.position.copy(gau_.AtIPos);
 		gau_.AtIMsh.rotation.order = "YXZ";
 		// Gauge Pointers
 		gau_.SpdPtr = makeLines(gau_.SpdXYZ,gau_.SpdPos);
-		panel.add(gau_.SpdPtr);
+		gau_.panel.add(gau_.SpdPtr);
 		gau_.AltPtr = makeLines(gau_.AltXYZ,gau_.AltPos);
-		panel.add(gau_.AltPtr);
+		gau_.panel.add(gau_.AltPtr);
 		gau_.Al2Ptr = makeLines(gau_.Al2XYZ,gau_.Al2Pos);
-		panel.add(gau_.Al2Ptr);
+		gau_.panel.add(gau_.Al2Ptr);
 		gau_.VSIPtr = makeLines(gau_.VSIXYZ,gau_.VSIPos);
-		panel.add(gau_.VSIPtr);
+		gau_.panel.add(gau_.VSIPtr);
 		// Load and Attach External Objects
 		loadCompass()
 	});
