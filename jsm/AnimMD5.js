@@ -121,7 +121,7 @@ function loadAirExt(air_,mxr_,anm_,gen_) {
 //= LOAD AIR INTERNAL ==========================================================
 
 //-	Load Airplane Model --------//----------------------------------------------
-function loadAirInt(air_,vxr_,anm_,gen_,gau_) {
+function loadAirInt(air_,vxr_,anm_,gen_,gau_,cmp_) {
 	gen_.gltfLd.load(vxr_.Src, function (gltf) {
 		gltf.scene.traverse(function (child) {
 			if (child.isMesh) {
@@ -190,7 +190,7 @@ function loadAirInt(air_,vxr_,anm_,gen_,gau_) {
 		gau_.VSIPtr = makeLines(gau_.VSIXYZ,gau_.VSIPos);
 		gau_.panel.add(gau_.VSIPtr);
 		// Load and Attach External Objects
-		loadCompass()
+		loadCompass(air_,anm_,vxr_,gen_,cmp_)
 	});
 }
 
@@ -210,7 +210,7 @@ function makeLines(LinXYZ,LinPos) {
 
 //- COMPASS --------------------//----------------------------------------------
 
-function loadCompass() {
+function loadCompass(air_,anm_,vxr_,gen_,cmp_) {
 	gen_.gltfLd.load(cmp_.FNm, function (gltf) {
 		cmp_.Adr = gltf.scene;
 		cmp_.Adr.rotation.order = "YXZ";
