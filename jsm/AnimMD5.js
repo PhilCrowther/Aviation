@@ -22,7 +22,14 @@ See http://philcrowther.com/Aviation for more details.
 import {
 	AnimationClip,
 	AnimationMixer,
+	BufferGeometry,
+	Line,
+	LineBasicNodeMaterial,
+	Mesh,
+	MeshBasicNodeMaterial,
 	PositionalAudio,
+	SphereGeometry,
+	Vector3,
 } from 'three';
 
 /*******************************************************************************
@@ -76,32 +83,32 @@ function loadAirExt(air_,mxr_,anm_,gen_) {
 		mxr_.Adr.rotation.order = "YXZ";
 		// Animations ----------------------------------------------------------
 		// Main Rotor - Bank
-		let clip = THREE.AnimationClip.findByName(gltf.animations, "rotor_bankAction");
-		mxr_.RtrK = new THREE.AnimationMixer(mxr_.Adr);
+		let clip = AnimationClip.findByName(gltf.animations, "rotor_bankAction");
+		mxr_.RtrK = new AnimationMixer(mxr_.Adr);
 		let actun = mxr_.RtrK.clipAction(clip);
 		actun.play();
 		if (mxr_.RtrK) mxr_.RtrK.setTime(anm_.bnkprp/anmfps);
 		// Main Rotor - Pitch
-		clip = THREE.AnimationClip.findByName(gltf.animations, "rotor_pitchAction");
-		mxr_.RtrP = new THREE.AnimationMixer(mxr_.Adr);
+		clip = AnimationClip.findByName(gltf.animations, "rotor_pitchAction");
+		mxr_.RtrP = new AnimationMixer(mxr_.Adr);
 		actun = mxr_.RtrP.clipAction(clip);
 		actun.play();
 		if (mxr_.RtrP) mxr_.RtrP.setTime(anm_.pitprp/anmfps);
 		// Main Rotor - Blades
-		clip = THREE.AnimationClip.findByName(gltf.animations, "rotor_bladesAction");
-		mxr_.RtrB = new THREE.AnimationMixer(mxr_.Adr);
+		clip = AnimationClip.findByName(gltf.animations, "rotor_bladesAction");
+		mxr_.RtrB = new AnimationMixer(mxr_.Adr);
 		actun = mxr_.RtrB.clipAction(clip);
 		actun.play();
 		if (mxr_.RtrB) mxr_.RtrB.setTime(anm_.spnprp/anmfps);
 		// Main Rotor - Vertical
-		clip = THREE.AnimationClip.findByName(gltf.animations, "rotor_hubAction");
-		mxr_.RtrV = new THREE.AnimationMixer(mxr_.Adr);
+		clip = AnimationClip.findByName(gltf.animations, "rotor_hubAction");
+		mxr_.RtrV = new AnimationMixer(mxr_.Adr);
 		actun = mxr_.RtrV.clipAction(clip);
 		actun.play();
 		if (mxr_.RtrV) mxr_.RtrV.setTime(anm_.spnprp/anmfps);	
 		// Tail Rotor
-		clip = THREE.AnimationClip.findByName(gltf.animations, "rotor_tailAction");
-		mxr_.RtrT = new THREE.AnimationMixer(mxr_.Adr);
+		clip = AnimationClip.findByName(gltf.animations, "rotor_tailAction");
+		mxr_.RtrT = new AnimationMixer(mxr_.Adr);
 		actun = mxr_.RtrT.clipAction(clip);
 		actun.play();
 		if (mxr_.RtrT) mxr_.RtrT.setTime(anm_.spnrtr/anmfps);
@@ -137,26 +144,26 @@ function loadAirInt(air_,vxr_,anm_,gen_) {
 		vxr_.Adr.rotation.order = "YXZ";
 		// Animations ----------------------------------------------------------
 		// Main Rotor - Bank
-		let clip = THREE.AnimationClip.findByName(gltf.animations, "rotor_bankAction");
-		vxr_.RtrK = new THREE.AnimationMixer(vxr_.Adr);
+		let clip = AnimationClip.findByName(gltf.animations, "rotor_bankAction");
+		vxr_.RtrK = new AnimationMixer(vxr_.Adr);
 		let actun = vxr_.RtrK.clipAction(clip);
 		actun.play();
 		if (vxr_.RtrK) vxr_.RtrK.setTime(anm_.bnkprp/anmfps);
 		// Main Rotor - Pitch
-		clip = THREE.AnimationClip.findByName(gltf.animations, "rotor_pitchAction");
-		vxr_.RtrP = new THREE.AnimationMixer(vxr_.Adr);
+		clip = AnimationClip.findByName(gltf.animations, "rotor_pitchAction");
+		vxr_.RtrP = new AnimationMixer(vxr_.Adr);
 		actun = vxr_.RtrP.clipAction(clip);
 		actun.play();
 		if (vxr_.RtrP) vxr_.RtrP.setTime(anm_.pitprp/anmfps);
 		// Main Rotor - Blades
-		clip = THREE.AnimationClip.findByName(gltf.animations, "rotor_bladesAction");
-		vxr_.RtrB = new THREE.AnimationMixer(vxr_.Adr);
+		clip = AnimationClip.findByName(gltf.animations, "rotor_bladesAction");
+		vxr_.RtrB = new AnimationMixer(vxr_.Adr);
 		actun = vxr_.RtrB.clipAction(clip);
 		actun.play();
 		if (vxr_.RtrB) vxr_.RtrB.setTime(anm_.spnprp/anmfps);
 		// Main Rotor - Vertical
-		clip = THREE.AnimationClip.findByName(gltf.animations, "rotor_hubAction");
-		vxr_.RtrV = new THREE.AnimationMixer(vxr_.Adr);
+		clip = AnimationClip.findByName(gltf.animations, "rotor_hubAction");
+		vxr_.RtrV = new AnimationMixer(vxr_.Adr);
 		actun = vxr_.RtrV.clipAction(clip);
 		actun.play();
 		if (vxr_.RtrV) vxr_.RtrV.setTime(anm_.spnprp/anmfps);	
@@ -164,12 +171,11 @@ function loadAirInt(air_,vxr_,anm_,gen_) {
 		air_.AirObj.add(vxr_.Adr);
 		vxr_.Adr.visible = false;
 		// Attitude Indicator
-		let geoAtI = new THREE.SphereGeometry(0.03,32,16);
+		let geoAtI = new SphereGeometry(0.03,32,16);
 		geoAtI.rotateY(-90*DegRad);
 		geoAtI.rotateX(-12.5*DegRad);
-		let matAtI = new THREE.MeshBasicNodeMaterial({colorNode: texture(AtITxt)});
-//		let matAtI = new THREE.MeshLambertNodeMaterial({colorNode: texture(AtITxt)});
-		gau_.AtIMsh = new THREE.Mesh(geoAtI, matAtI);
+		let matAtI = new MeshBasicNodeMaterial({colorNode: texture(AtITxt)});
+		gau_.AtIMsh = new Mesh(geoAtI, matAtI);
 		gau_.AtIMsh.receiveShadow = true;
 		panel.add(gau_.AtIMsh);
 		gau_.AtIMsh.position.copy(gau_.AtIPos);
@@ -195,12 +201,12 @@ function loadAirInt(air_,vxr_,anm_,gen_) {
 //- MAKE INSTRUMENT POINTERS ------//-------------------------------------------
 
 function makeLines(LinXYZ,LinPos) {
-	let airmat = new THREE.LineBasicNodeMaterial({colorNode: color("white")});
+	let airmat = new LineBasicNodeMaterial({colorNode: color("white")});
 	let points = [];
-	points.push(new THREE.Vector3(0,0,0));
+	points.push(new Vector3(0,0,0));
 	points.push(LinXYZ);
-	let geometry = new THREE.BufferGeometry().setFromPoints(points);
-	let line = new THREE.Line(geometry,airmat);
+	let geometry = new BufferGeometry().setFromPoints(points);
+	let line = new Line(geometry,airmat);
 	line.receiveShadow = true;
 	line.position.copy(LinPos);
 	return line;
@@ -216,8 +222,8 @@ function loadCompass() {
 		cmp_.Adr.position.z = cmp_.Pos.z;
 		cmp_.Adr.position.y = cmp_.Pos.y;
 		// Animations ----------------------------------------------------------
-		let clip = THREE.AnimationClip.findByName(gltf.animations, "compass_wheelAction");
-		cmp_.Anm = new THREE.AnimationMixer(cmp_.Adr);
+		let clip = AnimationClip.findByName(gltf.animations, "compass_wheelAction");
+		cmp_.Anm = new AnimationMixer(cmp_.Adr);
 		let actun = cmp_.Anm.clipAction(clip);
 		actun.play();
 		if (cmp_.Anm) cmp_.Anm.setTime(air_.AirRot.y/anmfps);
