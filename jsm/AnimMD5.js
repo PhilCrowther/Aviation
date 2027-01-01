@@ -484,6 +484,11 @@ function Mod360(deg) {
 	deg = deg % 360;					// Compute remainder of any number divided by 360
 return deg;}
 
+//- Converts 360 degrees to +/- 180
+function PoM360(deg) {
+	if (deg > 180) deg = deg-360;
+return deg;}
+
 /*******************************************************************************
 *
 *	EXPORTS
