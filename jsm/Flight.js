@@ -4,9 +4,9 @@
 *
 ********************************************************************************
 
-Copyright 2017-26, Phil Crowther <phil@philcrowther.com>
+Copyright 2017-27, Phil Crowther <phil@philcrowther.com>
 Licensed under a Creative Commons Attribution-NonCommercial-ShareAlike 3.0 Unported License.
-Version dated 31 Dec 2026
+Version dated 1 Jan 2027
 
 @fileoverview
 A three.js class-type module for Flight Simulation
@@ -314,7 +314,7 @@ update() {
 		this.air_.AirRot.z = Mod360(ACBnew+360); // 270 to 90
 		this.air_.AirObj.rotation.z = -this.air_.AirRot.z*this.DegRad;
 	}
-	this.air_.AirRot.z+= this.air_.ShpBnk; // Add Ship Bank
+	this.air_.AirRot.z += this.air_.ShpBnk; // Add Ship Bank
 	// 3. COMPUTE MAP SPEED ----------------------------------------------------
 	// Inputs:	this.air_.SpdMPF, ACThrG, ACPtch, ACHead, this.air_.MapPos
 	// Results:	this.air_.SpdKPH, PSpdZV, PSpdYV, ACPtch, this.air_.MapSpd, this.air_.MapPos
@@ -331,9 +331,9 @@ update() {
 	this.air_.MapSpd = new Spherical(this.air_.SpdMPF,(90-this.air_.AirRot.x)*DegRad,Mod360(this.air_.AirRot.y)*DegRad);
 	this.air_.MapSpd = new Vector3().setFromSpherical(this.air_.MapSpd);
 	// d. Compute Map Position
-	this.air_.MapPos.z = this.air_.MapPos.z+this.air_.MapSpd.z;
-	this.air_.MapPos.y = this.air_.MapPos.y+this.air_.MapSpd.y;
-	this.air_.MapPos.x = this.air_.MapPos.x+this.air_.MapSpd.x;
+	this.air_.MapPos.z += this.air_.MapSpd.z;
+	this.air_.MapPos.y += this.air_.MapSpd.y;
+	this.air_.MapPos.x += this.air_.MapSpd.x;
 	// Store XS, YP, ZS
 	this.air_.MapSPS.x = this.air_.MapSpd.x;
 	this.air_.MapSPS.y = this.air_.MapPos.y;
